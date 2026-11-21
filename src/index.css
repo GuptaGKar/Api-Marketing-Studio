@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --font-body: 'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --brand-orange: #F97316;
+    --brand-amber: #FFB347;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes balaji-pop-bounce {
+  0% { opacity: 0; transform: translate3d(0, 48px, 0) scale(0.75); }
+  55% { opacity: 1; transform: translate3d(0, -8px, 0) scale(1.06); }
+  78% { transform: translate3d(0, 4px, 0) scale(0.98); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes balaji-float-orbit {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(6px, -8px, 0) rotate(1.2deg); }
+  50% { transform: translate3d(0, -12px, 0) rotate(0deg); }
+  75% { transform: translate3d(-6px, -6px, 0) rotate(-1.2deg); }
+}
+
+@keyframes balaji-parallax-pan {
+  0% { transform: translate3d(-12px, 0, 0) scale(1.03); }
+  50% { transform: translate3d(12px, -6px, 0) scale(1.06); }
+  100% { transform: translate3d(-12px, 0, 0) scale(1.03); }
+}
+
+@keyframes balaji-zoom-burst {
+  0% { opacity: 0; transform: scale(1.28) translate3d(0, 12px, 0); }
+  45% { opacity: 1; transform: scale(0.97) translate3d(0, 0, 0); }
+  100% { opacity: 1; transform: scale(1.03) translate3d(0, -4px, 0); }
+}
+
+@keyframes balaji-slide-reveal {
+  0% { opacity: 0; transform: translate3d(44px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes balaji-kinetic-text {
+  0% { opacity: 0; transform: translate3d(0, 26px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes balaji-particle-rise {
+  0% { opacity: 0; transform: translate3d(0, 40px, 0); }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(10px, -160px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

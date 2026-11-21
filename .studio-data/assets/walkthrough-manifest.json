@@ -1,0 +1,296 @@
+{
+  "generatedAt": "2026-11-18T10:47:22.716Z",
+  "totalDurationSec": 314.51,
+  "fileSizeBytes": 9996403,
+  "resolution": "1280x720",
+  "chapters": [
+    {
+      "id": "ch01-auth-roles",
+      "number": 1,
+      "title": "Sign-In, Security & Role-Based Access",
+      "navPath": "Entry Screen -> AuthGate",
+      "tagline": "Private store access with strict role separation",
+      "accentHex": "#F97316",
+      "diagramType": "auth",
+      "narration": "Welcome to Balaji AI Marketing Studio. This workspace is locked against public sign-ups. Sign in with your name, store email, and role, or use Supabase Auth when configured. Owners control approvals, publishing, and settings. Reviewers verify campaigns, while Editors draft copy and visuals safely.",
+      "steps": [
+        "1. Enter Operator Name, Store Email, and select Access Role",
+        "2. Optional: Sign in via Supabase Auth JWT email and password",
+        "3. Footer badge shows current Name, Role, Provider & Sign Out"
+      ],
+      "tinyDetails": [
+        "owner role: full approval, publishing, settings & API permissions",
+        "reviewer role: inspect & approve/reject in Approval Center",
+        "editor role: create copy/posters only; publish routes blocked (403)"
+      ],
+      "startSec": 0,
+      "endSec": 20.45,
+      "durationSec": 20.45,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch02-setup-shell",
+      "number": 2,
+      "title": "Setup Wizard, Navigation & Workspace Modes",
+      "navPath": "First Run Modal & Global Header Bar",
+      "tagline": "4-step onboarding, collapsible nav & live/demo isolation",
+      "accentHex": "#F97316",
+      "diagramType": "setup-shell",
+      "narration": "On first launch, the four-step Setup Wizard configures your store name, delivery zones, Supabase table test, and Gemini check. Use the collapsible sidebar grouped under Create, Manage, and Operations. Notice the Demo Mode toggle in the top header: turn it off anytime to isolate real store records, and switch dark or light themes.",
+      "steps": [
+        "1. Setup Wizard: Store Identity -> Supabase Test -> AI -> Mode",
+        "2. Sidebar groups: Create (5), Manage (4), Operations (5)",
+        "3. Header tools: Demo Mode toggle, Dark/Light theme, Video Guide"
+      ],
+      "tinyDetails": [
+        "Approval Center shows live orange counter for IN_REVIEW queues",
+        "Demo Mode shows amber top banner so sample clicks stay separate",
+        "Theme preference saves automatically in localStorage"
+      ],
+      "startSec": 20.45,
+      "endSec": 41.82,
+      "durationSec": 21.37,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch03-overview",
+      "number": 3,
+      "title": "Studio Overview Dashboard",
+      "navPath": "Sidebar -> Create -> Overview",
+      "tagline": "Real-time KPIs, link attribution & 7-day IST calendar",
+      "accentHex": "#10B981",
+      "diagramType": "overview",
+      "narration": "The Overview Dashboard gives your daily store snapshot at a glance. Track nine key metrics from monthly generated campaigns and awaiting approvals to real link clicks, verified checkout orders, revenue, and AI spend against your fifteen hundred rupee monthly cap. Click any schedule item or KPI card to jump directly into action.",
+      "steps": [
+        "1. Click KPI cards to jump to Approvals, Calendar, or Publishing",
+        "2. Inspect Link Traffic chart vs verified /go/:slug orders",
+        "3. Check Connected Systems tiles (AI, Supabase, Meta, FFmpeg)"
+      ],
+      "tinyDetails": [
+        "7-Day Schedule renders strictly in Asia/Kolkata (IST) timezone",
+        "Orders & Revenue display Not Connected until Supabase mapped",
+        "Hero strip provides 1-click Create Campaign & Open Poster Studio"
+      ],
+      "startSec": 41.82,
+      "endSec": 61.89,
+      "durationSec": 20.07,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch04-generator",
+      "number": 4,
+      "title": "AI Content Generator & Element Controls",
+      "navPath": "Sidebar -> Create -> AI Content Generator",
+      "tagline": "Multi-language grounded copy without overwriting work",
+      "accentHex": "#F97316",
+      "diagramType": "generator",
+      "narration": "In AI Content Generator, enter your brief, pick an objective like Home Delivery or Festival Shopping, and select from twelve design styles or Auto match. Choose Hindi, Hinglish, or English, target Instagram, Facebook, or WhatsApp, and check verified in-stock products. Best of all, regenerate any single element like the headline or hashtags without losing the rest.",
+      "steps": [
+        "1. Pick Objective, Language, Content Format & Canvas Size",
+        "2. Select Image Source Mode & verified in-stock SKUs (hidden in AI-only)",
+        "3. Click Generate for caption, WhatsApp/FB copy, Reel script & poster"
+      ],
+      "tinyDetails": [
+        "Per-field Regenerate buttons keep all other copy untouched",
+        "Alternatives panel lets you swap A/B copy variations in 1 click",
+        "Out-of-stock products are automatically filtered out of the picker"
+      ],
+      "startSec": 61.89,
+      "endSec": 85.06,
+      "durationSec": 23.17,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch05-poster-styles",
+      "number": 5,
+      "title": "Poster Studio: 12 Universal Styles & Fusion",
+      "navPath": "Sidebar -> Create -> Poster Studio (Top Strip)",
+      "tagline": "Agency art direction, Style Fusion & paid cost consent",
+      "accentHex": "#8B5CF6",
+      "diagramType": "poster-styles",
+      "narration": "Poster Studio opens with an agency Creative Director bar supporting twelve curated styles from Minimalism, Maximalism, and Swiss Grid to Pop Art, Clay Style, Pixel Art, and Victorian. Enable Fuse Styles to blend two or three styles, click Explore Styles to compare four live layouts side by side, or save Brand Presets. Paid AI backdrops require confirmation and check your local cache first for zero cost.",
+      "steps": [
+        "1. Pick from 12 Universal Styles or check Fuse Styles (up to 3)",
+        "2. Click Explore Styles for a 4-card side-by-side layout preview",
+        "3. Save custom presets or enable 3 Variations batch comparison"
+      ],
+      "tinyDetails": [
+        "01 Minimalism..12 Victorian each set colors, fonts & podium rules",
+        "Engine toggle: ₹0 Design Architecture vs Paid/Cached AI Backdrop",
+        "Paid image consent modal previews exact INR cost before spending"
+      ],
+      "startSec": 85.06,
+      "endSec": 111.43,
+      "durationSec": 26.37,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch06-poster-canvas",
+      "number": 6,
+      "title": "Poster Studio: Layer Editor, QC & Exports",
+      "navPath": "Sidebar -> Create -> Poster Studio (Canvas)",
+      "tagline": "Drag-and-drop layers, Devanagari fonts, 10-point QC & formats",
+      "accentHex": "#F97316",
+      "diagramType": "poster-canvas",
+      "narration": "Inside the Poster Canvas, drag headlines, badges, prices, or product cards directly, or dial exact percentages in the Element Inspector with twenty-four step Undo and Redo using Control-Z and Control-Y. Pair eleven fonts including Noto Devanagari and Kalam, toggle 3D Podiums, Blend White Background, and Carousel slides. Run Check Quality to auto-repair alignment issues, then export PNG, WhatsApp JPG under 500 KB, or editable Project JSON.",
+      "steps": [
+        "1. Switch 5 canvas dimensions & Desktop vs Mobile ad frame preview",
+        "2. Edit layers via drag or right-panel X%, Y%, Width% & Font sliders",
+        "3. Run Check Quality, save Revision Snapshots & export PNG/JPG/JSON"
+      ],
+      "tinyDetails": [
+        "Ctrl+Z / Ctrl+Y undo-redo stack tracks up to 24 discrete edits",
+        "JPG <500KB loops compression automatically for fast WhatsApp sends",
+        "Import/Export JSON saves editable posters; Revisions restore old states"
+      ],
+      "startSec": 111.43,
+      "endSec": 142.62,
+      "durationSec": 31.19,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch07-reel-studio",
+      "number": 7,
+      "title": "Reel Studio: Storyboards, Gemini TTS & MP4",
+      "navPath": "Sidebar -> Create -> Reel Studio",
+      "tagline": "30 FPS H.264/AAC vertical videos rendered at ₹0 server cost",
+      "accentHex": "#EC4899",
+      "diagramType": "reel-studio",
+      "narration": "Reel Studio turns product campaigns into 9-by-16 vertical videos for Instagram Reels and WhatsApp Status. Set duration from fifteen to twenty-four seconds, resolution up to 1080 by 1920, and enable Gemini Text-to-Speech narration with Kore, Puck, or Zephyr voices. Customize every scene transition, 3D podium, particles, custom audio tracks with automatic music ducking, and render real H.264 MP4 videos using server FFmpeg.",
+      "steps": [
+        "1. Enter Reel Brief, Style, Duration (15-24s) & TTS Voice -> Generate",
+        "2. Tweak Scene Cards: motion, transitions, badges & Supabase SKUs",
+        "3. Preview Motion Stage or Rendered MP4, then Download & Approve"
+      ],
+      "tinyDetails": [
+        "Audio mixer applies FFmpeg sidechain ducking when narrator speaks",
+        "Supports up to 2 extra SKUs per showcase scene + 3s Brand End Card",
+        "Renders locally via FFmpeg at 30 FPS with burned-in timed subtitles"
+      ],
+      "startSec": 142.62,
+      "endSec": 174.08,
+      "durationSec": 31.46,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch08-gallery-calendar",
+      "number": 8,
+      "title": "Creative Gallery & IST Content Calendar",
+      "navPath": "Sidebar -> Gallery & Manage -> Content Calendar",
+      "tagline": "Asset library, JSON backups & drag-and-drop IST scheduling",
+      "accentHex": "#0EA5E9",
+      "diagramType": "gallery-calendar",
+      "narration": "Creative Gallery organizes every saved poster and rendered Reel MP4. Filter posters by art style, dimension, or keyword, download assets, export editable JSON files, or watch Reels inline. In Content Calendar, view Month, Week, or Day slots in India Standard Time. Simply drag any unscheduled or queued campaign card onto a day cell to schedule it automatically at 10:30 AM IST, or duplicate past winners.",
+      "steps": [
+        "1. Gallery: Filter by 12 Styles & 5 Sizes; Download PNG, JSON or MP4",
+        "2. Calendar: Switch 28-day Month, 7-day Week, or Day view (IST)",
+        "3. Drag cards across day columns to reschedule cleanly in UTC"
+      ],
+      "tinyDetails": [
+        "Dropping a card onto any day sets slot to 10:30 AM Asia/Kolkata",
+        "Quick-schedule form lets you pick exact date & minute timestamp",
+        "Duplicate clones approved copy into a fresh DRAFT with new link slug"
+      ],
+      "startSec": 174.08,
+      "endSec": 202.75,
+      "durationSec": 28.67,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch09-approvals",
+      "number": 9,
+      "title": "Campaign Manager & Hash-Locked Approvals",
+      "navPath": "Sidebar -> Manage -> Campaign Manager & Approval Center",
+      "tagline": "11 lifecycle states, version hashes & inventory integrity guards",
+      "accentHex": "#22C55E",
+      "diagramType": "approvals",
+      "narration": "Every campaign progresses safely across eleven states in Campaign Manager. Before going live, the Approval Center enforces strict safeguards: it computes a cryptographic version hash of copy, posters, and prices, and checks live product inventory. If an item goes out of stock or price changes, approval is blocked. Reviewers can Approve the exact hash, Request Changes with notes, or Reject, with every action logged in an immutable audit trail.",
+      "steps": [
+        "1. Filter campaigns across 11 states from DRAFT to PUBLISHED",
+        "2. Check live Stock & Price Match checklist in Approval Center",
+        "3. Owner/Reviewer enters notes & locks exact versionHash approval"
+      ],
+      "tinyDetails": [
+        "Any post-approval edit mutates versionHash and invalidates approval",
+        "Immutable Audit Log tracks reviewer name, timestamp & action hash",
+        "Out-of-stock SKUs or price mismatches trigger hard pre-approval block"
+      ],
+      "startSec": 202.75,
+      "endSec": 231.16,
+      "durationSec": 28.41,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch10-publishing-analytics",
+      "number": 10,
+      "title": "Publishing Center & Marketing Analytics",
+      "navPath": "Sidebar -> Manage -> Publishing & Operations -> Analytics",
+      "tagline": "Idempotent Meta Graph posting & verified revenue attribution",
+      "accentHex": "#F97316",
+      "diagramType": "publish-analytics",
+      "narration": "Only hash-verified approved campaigns appear in Publishing Center. Post to Meta Graph API using built-in idempotency keys that prevent accidental double uploads, or click Copy WhatsApp Status Caption with your tracked go-link and Download PNG Pack. In Marketing Analytics, metrics strictly separate real measured clicks and verified checkout orders from estimated AI cost, with full CSV export.",
+      "steps": [
+        "1. Pick an approved hash-matched campaign in Publishing Center",
+        "2. Publish via Meta Graph OAuth or use WhatsApp Caption + PNG Pack",
+        "3. Track /go/:slug clicks, attributed orders & export CSV Analytics"
+      ],
+      "tinyDetails": [
+        "idempotencyKey prevents duplicate social posts on network retries",
+        "Analytics labels every KPI: Measured, Attributed, Est, Unavailable",
+        "Record Verified Order Attribution links checkout balaji_ref to ROI"
+      ],
+      "startSec": 231.16,
+      "endSec": 255.76,
+      "durationSec": 24.6,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch11-catalog-integrations",
+      "number": 11,
+      "title": "Product Catalog & Store Integrations",
+      "navPath": "Sidebar -> Operations -> Product Catalog & Integrations",
+      "tagline": "Live Supabase 2-way sync, SQL migrations & Meta/WhatsApp compliance",
+      "accentHex": "#3B82F6",
+      "diagramType": "catalog-integrations",
+      "narration": "Product Catalog keeps promotions truthful. Sync live items directly from Supabase, search in Hindi or English, bulk-select items to launch a campaign, attach Storage photos, or toggle Out of Stock to automatically protect queued campaigns. Under Integrations, map custom Supabase tables and inspect non-destructive SQL migrations, link your Meta Business Page via OAuth popup, and manage explicit WhatsApp opt-in consent.",
+      "steps": [
+        "1. Catalog: Search SKUs, Bulk Select -> Create Campaign, Toggle Stock",
+        "2. Integrations: Configure Supabase tables/buckets & view SQL scripts",
+        "3. Connect Meta Business OAuth v21.0 & log WhatsApp opt-in users"
+      ],
+      "tinyDetails": [
+        "Out-of-stock toggle revokes unsafe approvals on linked campaigns",
+        "SQL Modal bundles 001_base.sql & 002_universal_qwen.sql safely",
+        "Personal IG unsupported by Meta API; must link IG Business to FB Page"
+      ],
+      "startSec": 255.76,
+      "endSec": 283.42,
+      "durationSec": 27.66,
+      "ttsUsed": false
+    },
+    {
+      "id": "ch12-automations-settings",
+      "number": 12,
+      "title": "n8n Automations, AI Providers & Cost Caps",
+      "navPath": "Sidebar -> Operations -> Automations & Brand Settings",
+      "tagline": "HMAC webhooks, OpenRouter Qwen keys & ₹1500 budget guardrails",
+      "accentHex": "#F97316",
+      "diagramType": "automations-settings",
+      "narration": "Finally, connect Automation Workflows to n8n for six scheduled pipelines secured by HMAC signatures and idempotency headers. In Brand Settings, configure store branding, test OpenRouter Qwen image models, reset key status badges, inspect live pricing, and set DashScope fallback. Keep costs safe using your fifteen hundred rupee monthly budget cap, daily image limit, and default-off paid consent switches. Thanks for using Balaji AI Marketing Studio.",
+      "steps": [
+        "1. Automations: Save n8n Webhook URL & Test 6 HMAC-signed triggers",
+        "2. Settings: Test OpenRouter Qwen, Reset Status & Generate Test Image",
+        "3. Configure ₹1500 Budget Cap, 40/day Image Limit & Safety Guardrails"
+      ],
+      "tinyDetails": [
+        "OpenRouter checks OPENROUTER_NEW_API_KEY first, requiring sk-or- prefix",
+        "n8n calls sign payloads with X-Balaji-Signature & X-Idempotency-Key",
+        "All paid features (AI Image, Video, WhatsApp) default to OFF safely"
+      ],
+      "startSec": 283.42,
+      "endSec": 314.51,
+      "durationSec": 31.09,
+      "ttsUsed": false
+    }
+  ]
+}

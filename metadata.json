@@ -1,0 +1,6 @@
+{
+  "name": "Balaji AI Marketing Studio",
+  "description": "AI-powered hyperlocal social media marketing studio, visual poster editor, reel workspace, approval workflow, and publishing hub for Balaji Provision Store.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
