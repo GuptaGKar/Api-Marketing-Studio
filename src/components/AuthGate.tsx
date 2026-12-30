@@ -5,13 +5,20 @@ import type { StudioSessionInfo } from '../types/studio';
 
 interface AuthGateProps {
   supabaseAuthConfigured: boolean;
+  needsPasswordSetup: boolean;
+  needsSetupCode: boolean;
   onAuthenticated: (session: StudioSessionInfo) => void;
 }
 
-export function AuthGate({ supabaseAuthConfigured, onAuthenticated }: AuthGateProps) {
-  const [email, setEmail] = useState('owner@balajiprovision.in');
+export function AuthGate({
+  supabaseAuthConfigured,
+  needsPasswordSetup,
+  needsSetupCode,
+  onAuthenticated,
+}: AuthGateProps) {
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [name, setName] = useState('Balaji Store Owner');
-  const [role, setRole] = useState<'owner' | 'reviewer' | 'editor'>('owner');
   const [supabaseAccessToken, setSupabaseAccessToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +30,7 @@ export function AuthGate({ supabaseAuthConfigured, onAuthenticated }: AuthGatePr
     try {
       const res = await apiFetch<{ session: StudioSessionInfo; token: string }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, name, role }),
+        body: JSON.stringify({ password, name, code }),
       });
       setStoredToken(res.token);
       onAuthenticated(res.session);
@@ -54,9 +61,9 @@ export function AuthGate({ supabaseAuthConfigured, onAuthenticated }: AuthGatePr
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#101114]">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm dark:border-white/10 dark:bg-[#15171C]">
+      <div className="w-full max-w-md studio-card p-8 shadow-sm">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F97316] text-lg font-bold text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EA580C] text-lg font-bold text-white">
             B
           </div>
           <div>
@@ -72,7 +79,9 @@ export function AuthGate({ supabaseAuthConfigured, onAuthenticated }: AuthGatePr
         <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
           <span>
-            Public signup is disabled. Sign in with your store operator profile or verify a Supabase Admin JWT.
+            {needsPasswordSetup
+              ? 'First time here: choose the owner password you will use from now on (at least 10 characters).'
+              : 'Sign in with the owner password.'}
           </span>
         </div>
 
@@ -97,35 +106,36 @@ export function AuthGate({ supabaseAuthConfigured, onAuthenticated }: AuthGatePr
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Store Email
+              {needsPasswordSetup ? 'Create Owner Password' : 'Owner Password'}
             </label>
             <input
-              type="email"
+              type="password"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              autoComplete={needsPasswordSetup ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-white/15 dark:bg-[#101114] dark:text-white"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Access Role
-            </label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as 'owner' | 'reviewer' | 'editor')}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-white/15 dark:bg-[#101114] dark:text-white"
-            >
-              <option value="owner">Store Owner (Full Approval & Publishing)</option>
-              <option value="reviewer">Reviewer (Approval Center Access)</option>
-              <option value="editor">Content Editor (Drafts & Posters Only)</option>
-            </select>
-          </div>
+          {needsPasswordSetup && needsSetupCode && (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Setup code (first time only)
+              </label>
+              <input
+                type="text"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none dark:border-white/15 dark:bg-[#101114] dark:text-white"
+              />
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-600 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:opacity-50"
           >
             <Lock className="h-4 w-4" />
             {loading ? 'Signing in...' : 'Open Marketing Studio'}

@@ -3,6 +3,8 @@ import { promisify } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import { proxySupabaseImage } from './supabaseConnector.ts';
+import { getArtByCharacterId } from './characters.ts';
+import { buildKitBackground, buildKitEndCard, buildKitText } from './kitReelArt.ts';
 import { getReelVoiceoverPath } from './geminiService.ts';
 import {
   buildBackgroundSvg,
@@ -27,7 +29,8 @@ import type {
 } from './types.ts';
 
 const execFileAsync = promisify(execFile);
-const RENDER_DIR = path.resolve(process.cwd(), '.studio-data/renders');
+export const RENDER_DIR = path.resolve(process.cwd(), '.studio-data/renders');
+export const MEDIA_DIR = path.resolve(process.cwd(), '.studio-data/media');
 const LEGACY_TMP_RENDER_DIR = '/tmp/balaji-renders';
 
 export type RenderProgressCallback = (
@@ -49,7 +52,7 @@ export async function checkFfmpegStatus(): Promise<{ available: boolean; version
   }
 }
 
-async function resolveSceneMediaFile(
+export async function resolveSceneMediaFile(
   mediaUrl: string | undefined,
   workDir: string,
   tag: string,
@@ -70,7 +73,7 @@ async function resolveSceneMediaFile(
   }
   if (mediaUrl.startsWith('/api/integrations/supabase/image-proxy')) {
     try {
-      const urlObj = new URL(`http://127.0.0.1:3000${mediaUrl}`);
+      const urlObj = new URL(`http://127.0.0.1:${process.env.PORT || 3000}${mediaUrl}`);
       const rawTarget = urlObj.searchParams.get('url');
       if (rawTarget && supabaseConfig) {
         const proxied = await proxySupabaseImage(rawTarget, supabaseConfig);
@@ -81,7 +84,7 @@ async function resolveSceneMediaFile(
           return dest;
         }
       }
-      const res = await fetch(`http://127.0.0.1:3000${mediaUrl}`);
+      const res = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}${mediaUrl}`);
       if (res.ok) {
         const buf = Buffer.from(await res.arrayBuffer());
         const dest = path.join(workDir, `media-${tag}.img`);
@@ -230,6 +233,38 @@ function buildProductOverlayExpr(
   }
 }
 
+/** Resolves a plate only inside the media folder, whatever the saved name says. */
+function plateFile(name: string | undefined): string | null {
+  if (!name) return null;
+  const full = path.resolve(MEDIA_DIR, name);
+  return full.startsWith(MEDIA_DIR + path.sep) && fs.existsSync(full) ? full : null;
+}
+
+/** By default ffmpeg starts a full set of threads per input, which needs twice the memory and is slower here. */
+const LEAN = ['-filter_complex_threads', '2'];
+
+const END_CARD_SECONDS = 3;
+
+export const sceneSeconds = (scene: ReelScene) => Math.max(2, Number(scene.durationSec) || 3.5);
+
+/** Overlap between a scene and the one before it, exactly as the encoder applies it. */
+function transitionOverlap(scene: Pick<ReelScene, 'transition'>, seconds: number): number {
+  return Math.min(0.42, mapTransitionToFfmpegXfade(scene.transition).duration, seconds - 0.5);
+}
+
+/** When each scene starts in the finished video. Voice and subtitles are placed with this. */
+export function computeSceneStarts(scenes: ReelScene[]): number[] {
+  const starts: number[] = [];
+  let cursor = 0;
+  scenes.forEach((scene, i) => {
+    const seconds = sceneSeconds(scene);
+    const start = i === 0 ? 0 : Math.max(0.5, Number((cursor - transitionOverlap(scene, seconds)).toFixed(3)));
+    starts.push(start);
+    cursor = start + seconds;
+  });
+  return starts;
+}
+
 async function renderSceneSegment(params: {
   scene: ReelScene;
   index: number;
@@ -244,24 +279,29 @@ async function renderSceneSegment(params: {
   isEndCard?: boolean;
 }): Promise<string> {
   const { scene, index, w, h, fps, reel, brand, products, supabaseConfig, workDir, isEndCard } = params;
-  const dur = isEndCard ? 3.0 : Math.max(2.0, Number(scene.durationSec) || 3.5);
+  const dur = isEndCard ? END_CARD_SECONDS : sceneSeconds(scene);
+  const clipPlate = isEndCard ? null : plateFile(scene.plate?.clip);
+  const imagePlate = isEndCard || clipPlate ? null : plateFile(scene.plate?.image);
+  const plate = clipPlate || imagePlate;
+  const kitLook = reel.look === 'kit';
+  const characterArt = (isEndCard && !kitLook) || plate ? null : await getArtByCharacterId(scene.characterId);
   const tag = isEndCard ? 'end' : `s${index}`;
   const segPath = path.join(workDir, `seg-${tag}.mp4`);
 
   const { accent } = getStyleColors(reel, scene);
   const bgPng = await rasterizeSvg(
-    buildBackgroundSvg(w, h, scene, reel),
+    kitLook ? buildKitBackground(w, h, index, Boolean(isEndCard)) : buildBackgroundSvg(w, h, scene, reel),
     path.join(workDir, `bg-${tag}.svg`),
     path.join(workDir, `bg-${tag}.png`)
   );
 
   // Optional custom AI backdrop blended softly behind gradient stage if present
-  const backdropFile = scene.backdropImageUrl
+  const backdropFile = scene.backdropImageUrl && !plate
     ? await resolveSceneMediaFile(scene.backdropImageUrl, workDir, `backdrop-${tag}`, supabaseConfig)
     : null;
 
   const particlesPng =
-    scene.particlesEnabled !== false
+    scene.particlesEnabled !== false && !plate && !kitLook
       ? await rasterizeSvg(
           buildParticlesSvg(w, h, accent),
           path.join(workDir, `part-${tag}.svg`),
@@ -269,13 +309,17 @@ async function renderSceneSegment(params: {
         )
       : null;
 
-  const propSvg = buildScenePropSvg(w, h, scene, brand, products, isEndCard);
+  const propSvg = characterArt || plate || kitLook ? null : buildScenePropSvg(w, h, scene, brand, products, isEndCard);
   const propPng = propSvg
     ? await rasterizeSvg(propSvg, path.join(workDir, `prop-${tag}.svg`), path.join(workDir, `prop-${tag}.png`))
     : null;
 
   const textPng = await rasterizeSvg(
-    buildSceneTypographySvg(w, h, scene, reel, brand, isEndCard),
+    kitLook
+      ? isEndCard
+        ? buildKitEndCard(w, h, reel.endCardCta, brand)
+        : buildKitText(w, h, scene, brand, index)
+      : buildSceneTypographySvg(w, h, scene, reel, brand, isEndCard),
     path.join(workDir, `txt-${tag}.svg`),
     path.join(workDir, `txt-${tag}.png`)
   );
@@ -293,7 +337,10 @@ async function renderSceneSegment(params: {
       });
     }
 
-    const positions = resolveProductPositions(candidateUrls.length, w, h, scene.sceneType);
+    // Beside a presenter there is room for one product, above their open hand.
+    const positions = characterArt || plate
+      ? [{ x: Math.round(w * 0.51), y: Math.round(h * 0.385), scaleFactor: 1.05 }]
+      : resolveProductPositions(candidateUrls.length, w, h, scene.sceneType);
     for (let k = 0; k < Math.min(candidateUrls.length, positions.length); k++) {
       const item = candidateUrls[k];
       const matched = products.find((p) => p.id === item.pid) || products.find((p) => p.imageUrl === item.url);
@@ -320,12 +367,17 @@ async function renderSceneSegment(params: {
   const inputArgs: string[] = [];
   let inputCount = 0;
   const addImageInput = (filePath: string) => {
-    const idx = inputCount++;
-    inputArgs.push('-loop', '1', '-framerate', String(fps), '-t', dur.toFixed(2), '-i', filePath);
-    return idx;
+    inputArgs.push('-threads', '1', '-i', filePath);
+    return inputCount++;
   };
 
   const bgIdx = addImageInput(bgPng);
+  let clipIdx = -1;
+  if (clipPlate) {
+    clipIdx = inputCount++;
+    inputArgs.push('-threads', '1', '-i', clipPlate);
+  }
+  const stillIdx = imagePlate ? addImageInput(imagePlate) : -1;
   const backdropIdx = backdropFile ? addImageInput(backdropFile) : -1;
   const partIdx = particlesPng ? addImageInput(particlesPng) : -1;
   const propIdx = propPng ? addImageInput(propPng) : -1;
@@ -333,20 +385,48 @@ async function renderSceneSegment(params: {
     idx: addImageInput(pc.path),
     ...pc,
   }));
+  const closedIdx = characterArt ? addImageInput(characterArt.closed) : -1;
+  const mouthTimes = scene.mouthOpen || [];
+  const openIdx = characterArt?.open && mouthTimes.length ? addImageInput(characterArt.open) : -1;
   const textIdx = addImageInput(textPng);
 
   const filterChains: string[] = [];
+  /** Reads and scales a still once, then repeats that frame. Reading it again for every frame is many times slower. */
+  const still = (idx: number, prepare = '') => {
+    filterChains.push(
+      `[${idx}:v]${prepare ? `${prepare},` : ''}format=rgba,loop=loop=-1:size=1:start=0,setpts=N/(${fps}*TB),trim=duration=${dur.toFixed(2)}[still${idx}]`
+    );
+    return `still${idx}`;
+  };
 
   // Camera pan/zoom across oversized background (1.14x -> exact w x h)
   const panDirX = index % 2 === 0 ? 1 : -1;
   filterChains.push(
-    `[${bgIdx}:v]crop=w=${w}:h=${h}:x='round((iw-${w})*(0.5+${panDirX}*0.42*sin(t*0.7)))':y='round((ih-${h})*(0.5+0.36*cos(t*0.55)))'[v0]`
+    `[${still(bgIdx)}]crop=w=${w}:h=${h}:x='round((iw-${w})*(0.5+${panDirX}*0.42*sin(t*0.7)))':y='round((ih-${h})*(0.5+0.36*cos(t*0.55)))'[v0]`
   );
   let prev = 'v0';
 
+  if (clipIdx >= 0) {
+    // A clip that is a little short holds its last frame instead of going black.
+    filterChains.push(
+      `[${clipIdx}:v]fps=${fps},scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1,tpad=stop_mode=clone:stop_duration=${Math.ceil(dur)},trim=duration=${dur.toFixed(2)},setpts=PTS-STARTPTS[plate]`
+    );
+    filterChains.push(`[${prev}][plate]overlay=0:0:shortest=1[vplate]`);
+    prev = 'vplate';
+  } else if (stillIdx >= 0) {
+    const pw = Math.round((w * 1.12) / 2) * 2;
+    const ph = Math.round((h * 1.12) / 2) * 2;
+    const drift = index % 2 === 0 ? `t/${dur.toFixed(2)}` : `(1-t/${dur.toFixed(2)})`;
+    filterChains.push(
+      `[${still(stillIdx, `scale=${pw}:${ph}:force_original_aspect_ratio=increase,crop=${pw}:${ph},setsar=1`)}]crop=w=${w}:h=${h}:x='(iw-${w})*(0.25+0.5*${drift})':y='(ih-${h})*(0.2+0.6*${drift})'[plate]`
+    );
+    filterChains.push(`[${prev}][plate]overlay=0:0:shortest=1[vplate]`);
+    prev = 'vplate';
+  }
+
   if (backdropIdx >= 0) {
     filterChains.push(
-      `[${backdropIdx}:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},format=rgba,colorchannelmixer=aa=0.35[bd]`
+      `[${still(backdropIdx, `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`)}]colorchannelmixer=aa=0.35[bd]`
     );
     filterChains.push(`[${prev}][bd]overlay=0:0:shortest=1[vbd]`);
     prev = 'vbd';
@@ -355,7 +435,7 @@ async function renderSceneSegment(params: {
   if (partIdx >= 0) {
     const nextLbl = 'vp';
     filterChains.push(
-      `[${prev}][${partIdx}:v]overlay=x='round(14*sin(t*1.2))':y='round(-h*0.26 + (h*0.22)*(t/${dur.toFixed(2)}))':shortest=1[${nextLbl}]`
+      `[${prev}][${still(partIdx)}]overlay=x='round(14*sin(t*1.2))':y='round(-h*0.26 + (h*0.22)*(t/${dur.toFixed(2)}))':shortest=1[${nextLbl}]`
     );
     prev = nextLbl;
   }
@@ -363,13 +443,12 @@ async function renderSceneSegment(params: {
   if (propIdx >= 0) {
     const nextLbl = 'vprop';
     filterChains.push(
-      `[${prev}][${propIdx}:v]overlay=x='0':y='round(150*pow(max(0\\,1-t/0.46)\\,3) + 6*sin(2*PI*t/3.2))':shortest=1[${nextLbl}]`
+      `[${prev}][${still(propIdx)}]overlay=x='0':y='round(150*pow(max(0\\,1-t/0.46)\\,3) + 6*sin(2*PI*t/3.2))':shortest=1[${nextLbl}]`
     );
     prev = nextLbl;
   }
 
   prodIndices.forEach((p, k) => {
-    const scaledLbl = `ps${k}`;
     const cardTargetW = Math.round(w * 0.42 * p.scaleFactor);
     const delay = k * 0.22;
     const { xExpr, yExpr } = buildProductOverlayExpr(
@@ -381,21 +460,41 @@ async function renderSceneSegment(params: {
       k,
       scene.motionEffect || 'pop-bounce'
     );
-    filterChains.push(`[${p.idx}:v]scale=${cardTargetW}:-1[${scaledLbl}]`);
+    const card = still(p.idx, `scale=${cardTargetW}:-1`);
     const nextLbl = `vpr${k}`;
     filterChains.push(
-      `[${prev}][${scaledLbl}]overlay=x='${xExpr}':y='${yExpr}':shortest=1[${nextLbl}]`
+      `[${prev}][${card}]overlay=x='${xExpr}':y='${yExpr}':shortest=1[${nextLbl}]`
     );
     prev = nextLbl;
   });
 
+  if (closedIdx >= 0) {
+    const beside = productCardFiles.length > 0;
+    const charW = Math.round(w * (beside ? 0.7 : 0.8) / 2) * 2;
+    const charX = beside ? -Math.round(w * 0.055) : Math.round((w - charW) / 2);
+    // Anchored to the bottom edge with a little spare height, so the gentle bob never shows a gap.
+    // The very first frame is the cover on Instagram and Facebook, so nobody is halfway in.
+    const x = index === 0 ? String(charX) : `round(${charX} - ${Math.round(w * 0.5)}*pow(max(0\\,1-t/0.38)\\,3))`;
+    const y = `round(H-h+${Math.round(h * 0.012)} + ${Math.round(h * 0.004)}*sin(2*PI*t/1.7))`;
+    const closed = still(closedIdx, `scale=${charW}:-2`);
+    filterChains.push(`[${prev}][${closed}]overlay=x='${x}':y='${y}':shortest=1[vch]`);
+    prev = 'vch';
+    if (openIdx >= 0) {
+      const talking = mouthTimes.map(([a, b]) => `between(t\\,${a.toFixed(2)}\\,${b.toFixed(2)})`).join('+');
+      const open = still(openIdx, `scale=${charW}:-2`);
+      filterChains.push(`[${prev}][${open}]overlay=x='${x}':y='${y}':shortest=1:enable='${talking}'[vcho]`);
+      prev = 'vcho';
+    }
+  }
+
   // Kinetic Typography slide-up reveal
   filterChains.push(
-    `[${prev}][${textIdx}:v]overlay=x='0':y='round(58*pow(max(0\\,1-t/0.36)\\,3))':shortest=1,format=yuv420p[vout]`
+    `[${prev}][${still(textIdx)}]overlay=x='0':y='${index === 0 ? '0' : 'round(58*pow(max(0\\,1-t/0.36)\\,3))'}':shortest=1,format=yuv420p[vout]`
   );
 
   await execFileAsync('ffmpeg', [
     '-y',
+    ...LEAN,
     ...inputArgs,
     '-filter_complex',
     filterChains.join(';'),
@@ -405,10 +504,13 @@ async function renderSceneSegment(params: {
     String(fps),
     '-c:v',
     'libx264',
+    // Encoded once more when the scenes are joined, so this copy favours speed and keeps quality high.
     '-preset',
-    'veryfast',
+    'ultrafast',
     '-crf',
-    '21',
+    '16',
+    '-threads',
+    '3',
     '-pix_fmt',
     'yuv420p',
     segPath,
@@ -662,6 +764,7 @@ export async function renderReelToMp4(
           bgColor: '#F97316',
           accentColor: '#C2410C',
           showPodium: false,
+          characterId: reel.look === 'kit' ? reel.scenes[reel.scenes.length - 1]?.characterId : undefined,
         },
       });
     }
@@ -693,7 +796,7 @@ export async function renderReelToMp4(
         isEndCard: item.isEndCard,
       });
 
-      const segDur = item.isEndCard ? 3.0 : Math.max(2.0, Number(item.scene.durationSec) || 3.5);
+      const segDur = item.isEndCard ? END_CARD_SECONDS : sceneSeconds(item.scene);
       segmentFiles.push(segPath);
       segmentDurations.push(segDur);
       transitions.push(mapTransitionToFfmpegXfade(item.scene.transition));
@@ -708,7 +811,7 @@ export async function renderReelToMp4(
       fs.copyFileSync(segmentFiles[0], videoMergedPath);
     } else {
       const inputs: string[] = [];
-      segmentFiles.forEach((f) => inputs.push('-i', f));
+      segmentFiles.forEach((f) => inputs.push('-threads', '1', '-i', f));
 
       const xfadeChains: string[] = [];
       let prevStream = '[0:v]';
@@ -731,11 +834,12 @@ export async function renderReelToMp4(
       // Burn synchronized ASS Devanagari subtitles cleanly onto final transition stream
       const cues = reel.subtitleTimings?.length ? reel.subtitleTimings : computeSubtitleTimeline(reel);
       const assPath = path.join(workDir, 'subtitles.ass');
-      writeAssSubtitlesFile(assPath, cues, width, height);
+      writeAssSubtitlesFile(assPath, cues, width, height, reel.look === 'kit');
       const escapedAssPath = assPath.replace(/\\/g, '/').replace(/:/g, '\\:');
 
       await execFileAsync('ffmpeg', [
         '-y',
+        ...LEAN,
         ...inputs,
         '-filter_complex',
         `${xfadeChains.join(';')};${prevStream}ass='${escapedAssPath}',format=yuv420p[vsub]`,
@@ -746,9 +850,11 @@ export async function renderReelToMp4(
         '-c:v',
         'libx264',
         '-preset',
-        'fast',
+        'veryfast',
+        '-threads',
+        '3',
         '-crf',
-        '21',
+        '20',
         '-pix_fmt',
         'yuv420p',
         videoMergedPath,

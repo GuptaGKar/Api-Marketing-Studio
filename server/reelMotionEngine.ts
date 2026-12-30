@@ -163,6 +163,16 @@ export function buildParticlesSvg(w: number, h: number, accent: string): string 
 </svg>`;
 }
 
+const appScreens = new Map<string, string | null>();
+/** A real screenshot of the shop's app from films/app-screens, ready to sit inside a picture. Null if the file is missing. */
+function realAppScreen(name: string): string | null {
+  if (!appScreens.has(name)) {
+    const file = path.resolve(import.meta.dirname, '../films/app-screens', `${name}.png`);
+    appScreens.set(name, fs.existsSync(file) ? `data:image/png;base64,${fs.readFileSync(file).toString('base64')}` : null);
+  }
+  return appScreens.get(name) || null;
+}
+
 export function buildScenePropSvg(
   w: number,
   h: number,
@@ -191,7 +201,7 @@ export function buildScenePropSvg(
       ${
         hasCustomLogo
           ? `<image href="${escapeXml(brand.logoDataUrl!)}" x="435" y="575" width="210" height="210" preserveAspectRatio="xMidYMid meet"/>`
-          : `<text x="540" y="728" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="900" font-size="146" fill="#F97316">${logoInitial}</text>`
+          : `<text x="540" y="728" text-anchor="middle" font-family="Mukta, DejaVu Sans" font-weight="900" font-size="146" fill="#F97316">${logoInitial}</text>`
       }
     </svg>`;
   }
@@ -228,7 +238,7 @@ export function buildScenePropSvg(
       <path d="M730 1005 L805 1030 L830 1410 L768 1455 Z" fill="url(#bagSide)"/>
       <!-- Orange Balaji crest on bag -->
       <rect x="375" y="1125" width="290" height="210" rx="28" fill="#F97316"/>
-      <text x="520" y="1225" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="900" font-size="68" fill="#FFFFFF">BALAJI</text>
+      <text x="520" y="1225" text-anchor="middle" font-family="Mukta, DejaVu Sans" font-weight="900" font-size="68" fill="#FFFFFF">BALAJI</text>
       <text x="520" y="1282" text-anchor="middle" font-family="Noto Sans Devanagari, DejaVu Sans" font-weight="700" font-size="34" fill="#FFF7ED">FRESH KIRANA</text>
     </svg>`;
   }
@@ -259,48 +269,25 @@ export function buildScenePropSvg(
       <ellipse cx="540" cy="1445" rx="260" ry="28" fill="#F97316" fill-opacity="0.85"/>
       <!-- Neat Balaji grocery delivery box at doorstep -->
       <rect x="370" y="1235" width="340" height="190" rx="24" fill="url(#crateGrad)" stroke="#FFF7ED" stroke-width="6"/>
-      <text x="540" y="1325" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="900" font-size="44" fill="#FFFFFF">BALAJI BASKET</text>
+      <text x="540" y="1325" text-anchor="middle" font-family="Mukta, DejaVu Sans" font-weight="900" font-size="44" fill="#FFFFFF">BALAJI BASKET</text>
       <text x="540" y="1378" text-anchor="middle" font-family="Noto Sans Devanagari, DejaVu Sans" font-weight="700" font-size="28" fill="#FFF7ED">घर तक सुरक्षित डिलीवरी</text>
     </svg>`;
   }
 
   if (st === 'easy-ordering') {
-    // Animated Smartphone Ordering UI Screen using ONLY verified catalog items & brand store details
-    const items = products.filter((p) => p.inStock && p.active).slice(0, 3);
-    const rows = items
-      .map((p, idx) => {
-        const ry = 900 + idx * 142;
-        return `
-        <rect x="295" y="${ry}" width="490" height="118" rx="22" fill="#FFF7ED" stroke="#FED7AA" stroke-width="3"/>
-        <circle cx="348" cy="${ry + 59}" r="30" fill="#F97316" fill-opacity="0.18"/>
-        <text x="348" y="${ry + 69}" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="800" font-size="24" fill="#EA580C">${idx + 1}</text>
-        <text x="396" y="${ry + 52}" font-family="Plus Jakarta Sans, Noto Sans Devanagari" font-weight="700" font-size="27" fill="#171717">${escapeXml(p.name.slice(0, 22))}</text>
-        <text x="396" y="${ry + 88}" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="600" font-size="22" fill="#64748B">${escapeXml(p.unit)}</text>
-        <rect x="660" y="${ry + 32}" width="104" height="52" rx="14" fill="#F97316"/>
-        <text x="712" y="${ry + 67}" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="800" font-size="25" fill="#FFFFFF">₹${p.price}</text>`;
-      })
-      .join('\n');
-
-    const ctaLabel = brand.customerOrderingUrl ? 'ORDER ON BALAJI APP' : 'SEND LIST ON WHATSAPP';
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1080 1920">
+    // The shop's own app on a phone: always a real screenshot, never a drawn screen
+    const screen = realAppScreen('basket');
+    if (!screen) return null;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 1080 1920">
       <defs>
         <linearGradient id="phoneFrame" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#27272A"/>
+          <stop offset="0%" stop-color="#3F3F46"/>
           <stop offset="100%" stop-color="#09090B"/>
         </linearGradient>
+        <clipPath id="glass"><rect x="334" y="655" width="412" height="870" rx="18"/></clipPath>
       </defs>
-      <rect x="242" y="655" width="596" height="870" rx="58" fill="url(#phoneFrame)" stroke="#FF8A00" stroke-width="6"/>
-      <rect x="266" y="685" width="548" height="810" rx="42" fill="#FFFFFF"/>
-      <!-- Top Phone Notch & App Header -->
-      <rect x="266" y="685" width="548" height="175" rx="36" fill="#F97316"/>
-      <rect x="445" y="704" width="190" height="22" rx="11" fill="#171717" fill-opacity="0.32"/>
-      <text x="540" y="776" text-anchor="middle" font-family="Plus Jakarta Sans, Noto Sans Devanagari" font-weight="800" font-size="34" fill="#FFFFFF">${escapeXml(brand.storeName.slice(0, 26))}</text>
-      <text x="540" y="820" text-anchor="middle" font-family="Plus Jakarta Sans, Noto Sans Devanagari" font-weight="600" font-size="22" fill="#FFF7ED">Verified Fresh Grocery Basket</text>
-      ${rows}
-      <!-- App Checkout CTA Bar -->
-      <rect x="295" y="1352" width="490" height="92" rx="24" fill="#171717"/>
-      <text x="540" y="1408" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="800" font-size="28" fill="#FFFFFF">${escapeXml(ctaLabel)}</text>
-      <circle cx="715" cy="1398" r="24" fill="#F97316" fill-opacity="0.35" stroke="#FF8A00" stroke-width="4"/>
+      <rect x="318" y="639" width="444" height="902" rx="38" fill="url(#phoneFrame)" stroke="#FF8A00" stroke-width="5"/>
+      <image x="334" y="655" width="412" height="870" preserveAspectRatio="xMidYMid slice" clip-path="url(#glass)" xlink:href="${screen}"/>
     </svg>`;
   }
 
@@ -352,7 +339,9 @@ export function buildSceneTypographySvg(
     const ctaLines = wrapTextLines(reel.endCardCta || 'अब किराना मंगाइए घर बैठे!', 26, 2);
     const orderInfo = brand.customerOrderingUrl
       ? brand.customerOrderingUrl.replace(/^https?:\/\//i, '')
-      : `WhatsApp: ${brand.whatsappNumber}`;
+      : brand.whatsappNumber
+        ? `WhatsApp: ${brand.whatsappNumber}`
+        : 'Balaji App';
     const addressLine = brand.storeAddress ? brand.storeAddress.slice(0, 48) : '';
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1080 1920">
@@ -360,20 +349,20 @@ export function buildSceneTypographySvg(
         ${headlineLines
           .map(
             (ln, i) =>
-              `<text x="540" y="${960 + i * 84}" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans, DejaVu Sans" font-weight="900" font-size="68" fill="#FFFFFF">${escapeXml(ln)}</text>`
+              `<text x="540" y="${960 + i * 84}" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="900" font-size="68" fill="#FFFFFF">${escapeXml(ln)}</text>`
           )
           .join('\n')}
         ${ctaLines
           .map(
             (ln, i) =>
-              `<text x="540" y="${1145 + i * 62}" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans, DejaVu Sans" font-weight="800" font-size="48" fill="#FFF7ED">${escapeXml(ln)}</text>`
+              `<text x="540" y="${1145 + i * 62}" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="48" fill="#FFF7ED">${escapeXml(ln)}</text>`
           )
           .join('\n')}
         <rect x="200" y="1310" width="680" height="106" rx="30" fill="#FFFFFF"/>
-        <text x="540" y="1376" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans" font-weight="900" font-size="36" fill="#EA580C">${escapeXml(orderInfo.slice(0, 34))}</text>
+        <text x="540" y="1376" text-anchor="middle" font-family="Mukta, DejaVu Sans" font-weight="900" font-size="36" fill="#EA580C">${escapeXml(orderInfo.slice(0, 34))}</text>
         ${
           addressLine
-            ? `<text x="540" y="1475" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans" font-weight="600" font-size="27" fill="#FFEDD5">${escapeXml(addressLine)}</text>`
+            ? `<text x="540" y="1475" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari" font-weight="600" font-size="27" fill="#FFEDD5">${escapeXml(addressLine)}</text>`
             : ''
         }
       </g>
@@ -388,32 +377,37 @@ export function buildSceneTypographySvg(
   const headlineYStart = 325;
   const subYStart = headlineYStart + headlineLines.length * 82 + 24;
 
-  const ctaLabel = brand.customerOrderingUrl ? 'Order on App' : `WhatsApp ${brand.whatsappNumber}`;
+  const ctaLabel =
+    brand.customerOrderingUrl || brand.androidAppUrl || !brand.whatsappNumber
+      ? reel.language === 'Hindi'
+        ? 'बालाजी ऐप पर ऑर्डर करें'
+        : 'Order on the Balaji app'
+      : `WhatsApp ${brand.whatsappNumber}`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1080 1920">
     <!-- Top Brand Header Strip (Instagram Reel safe-zone below top 95px) -->
     <rect x="64" y="102" width="952" height="78" rx="22" fill="${scrimFill}" fill-opacity="${isLight ? '0.78' : '0.42'}" stroke="#F97316" stroke-opacity="0.4" stroke-width="2"/>
-    <text x="102" y="152" font-family="Plus Jakarta Sans, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="30" fill="${textColor}">${storeName}</text>
+    <text x="102" y="152" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="30" fill="${textColor}">${storeName}</text>
     <rect x="688" y="116" width="308" height="50" rx="14" fill="#F97316"/>
-    <text x="842" y="150" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans, DejaVu Sans" font-weight="800" font-size="23" fill="#FFFFFF">${badgeText}</text>
+    <text x="842" y="150" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="23" fill="#FFFFFF">${badgeText}</text>
 
     <!-- Primary Kinetic Headline Block -->
     ${headlineLines
       .map(
         (ln, i) =>
-          `<text x="540" y="${headlineYStart + i * 82}" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans, DejaVu Sans" font-weight="900" font-size="66" fill="${textColor}">${escapeXml(ln)}</text>`
+          `<text x="540" y="${headlineYStart + i * 82}" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="900" font-size="66" fill="${textColor}">${escapeXml(ln)}</text>`
       )
       .join('\n')}
     ${subLines
       .map(
         (ln, i) =>
-          `<text x="540" y="${subYStart + i * 44}" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans, DejaVu Sans" font-weight="700" font-size="34" fill="${subColor}">${escapeXml(ln)}</text>`
+          `<text x="540" y="${subYStart + i * 44}" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="700" font-size="34" fill="${subColor}">${escapeXml(ln)}</text>`
       )
       .join('\n')}
 
     <!-- Bottom Verified Action Pill (Above Reel bottom safe zone) -->
     <rect x="210" y="1675" width="660" height="86" rx="24" fill="#F97316"/>
-    <text x="540" y="1730" text-anchor="middle" font-family="Noto Sans Devanagari, Plus Jakarta Sans, DejaVu Sans" font-weight="800" font-size="32" fill="#FFFFFF">${escapeXml(ctaLabel.slice(0, 34))}</text>
+    <text x="540" y="1730" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="32" fill="#FFFFFF">${escapeXml(ctaLabel.slice(0, 34))}</text>
   </svg>`;
 }
 
@@ -430,7 +424,7 @@ export function buildProductFrameSvg(w: number, name: string, priceStr: string):
     <ellipse cx="210" cy="445" rx="165" ry="26" fill="url(#sh)"/>
     <rect x="20" y="16" width="380" height="408" rx="44" fill="#FFFFFF" stroke="#FF8A00" stroke-width="5"/>
     <rect x="75" y="388" width="270" height="58" rx="18" fill="#171717" stroke="#F97316" stroke-width="3"/>
-    <text x="210" y="427" text-anchor="middle" font-family="Plus Jakarta Sans, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="25" fill="#FFB347">${escapeXml(priceStr || name.slice(0, 18))}</text>
+    <text x="210" y="427" text-anchor="middle" font-family="Mukta, Noto Sans Devanagari, DejaVu Sans" font-weight="800" font-size="25" fill="#FFB347">${escapeXml(priceStr || name.slice(0, 18))}</text>
   </svg>`;
 }
 
@@ -470,10 +464,11 @@ export function writeAssSubtitlesFile(
   destPath: string,
   cues: ReelSubtitleCue[],
   width: number,
-  height: number
+  height: number,
+  large = false
 ): void {
-  const fontSize = Math.round(36 * (width / 1080));
-  const marginV = Math.round(285 * (height / 1920));
+  const fontSize = Math.round((large ? 86 : 36) * (width / 1080));
+  const marginV = Math.round((large ? 215 : 285) * (height / 1920));
   const marginLR = Math.round(70 * (width / 1080));
 
   const header = `[Script Info]
@@ -484,7 +479,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: BalajiSub,Noto Sans Devanagari,${fontSize},&H00FFFFFF,&H000088FF,&H90000000,&HB0101114,1,0,0,0,100,100,0,0,4,14,0,2,${marginLR},${marginLR},${marginV},1
+Style: BalajiSub,Mukta,${fontSize},&H00FFFFFF,&H000088FF,&H90000000,&HB0101114,1,0,0,0,100,100,0,0,${large ? 3 : 4},14,0,2,${marginLR},${marginLR},${marginV},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

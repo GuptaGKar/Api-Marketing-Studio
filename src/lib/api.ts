@@ -44,10 +44,13 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
     headers.Authorization = `Bearer ${token}`;
   }
 
+  const away = 'The studio cannot be reached right now. Check that the computer is on and the studio is open, then try again.';
   const res = await fetch(url, {
     ...options,
     credentials: 'include',
     headers,
+  }).catch((err) => {
+    throw options.signal?.aborted ? err : new ApiError(away, 0);
   });
 
   const text = await res.text();
@@ -55,7 +58,8 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    data = { error: text };
+    // A page instead of an answer comes from something in between, such as a link that has closed.
+    data = { error: /^\s*</.test(text) ? away : text };
   }
 
   if (!res.ok) {

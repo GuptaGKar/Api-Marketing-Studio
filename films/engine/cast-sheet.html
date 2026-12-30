@@ -1,0 +1,5 @@
+<style>@font-face{font-family:'Baloo 2';src:url(/assets/fonts/Baloo2-Variable.ttf);font-weight:400 800}body{margin:0;background:#ffe3bf}</style><canvas id=c width=2800 height=1040></canvas><script type=module>
+import {drawActor,CAST,W,H} from './actor.js'; await document.fonts.load("800 40px 'Baloo 2'"); await document.fonts.load("800 40px 'Baloo 2'",'आटा'); const x=c.getContext('2d'); const o=new OffscreenCanvas(W,H), g=o.getContext('2d');
+const S=[['meera',{mood:'shock',armL:[20,20],hold:{L:'dabba'},armR:[70,80]}],['meera',{mood:'happy',mouth:.6,talking:1,armR:[40,120],hold:{R:'phone'}}],['bhaiya',{mood:'joy',both:'sack'}],['rohan',{mood:'happy',armR:[120,30],mouth:.4,talking:1}],['dadi',{mood:'deadpan',hold:{R:'stick'},armR:[24,20]}],['chintu',{mood:'joy',armL:[140,20],armR:[140,20]}],['uncle',{mood:'joy',hold:{L:'bag',R:'thali'},armR:[30,70],rotis:6}],['aunty',{mood:'worry',hold:{R:'bag'}}],['mama',{mood:'sly'}],['cousin',{mood:'happy',walk:1}]];
+S.forEach(([k,s],i)=>{drawActor(g,CAST[k],s); const h=CAST[k].height*290*1.0; const sc=.5; x.drawImage(o,(i%5)*560+60,Math.floor(i/5)*520-20,W*.47*1.0,H*.47)}); document.title='ok';
+</script>

@@ -77,7 +77,7 @@ export function CreativeGalleryPage({
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-4">
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="search"
@@ -106,7 +106,7 @@ export function CreativeGalleryPage({
               type="button"
               onClick={() => setSizeFilter(sz)}
               className={`rounded-md px-2.5 py-1.5 text-xs font-medium ${
-                sizeFilter === sz ? 'bg-[#F97316] text-white' : 'text-slate-600 dark:text-slate-300'
+                sizeFilter === sz ? 'bg-[#EA580C] text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               {sz === 'all' ? 'All Sizes' : sz}
@@ -135,7 +135,7 @@ export function CreativeGalleryPage({
             return (
               <div
                 key={poster.id}
-                className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#15171C]"
+                className="flex flex-col overflow-hidden studio-card"
               >
                 {/* Artwork Preview */}
                 <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-slate-100 p-3 dark:bg-[#0B0C0E]">
@@ -160,7 +160,7 @@ export function CreativeGalleryPage({
                 <div className="flex flex-1 flex-col justify-between p-4">
                   <div>
                     <h4 className="truncate text-sm font-bold text-slate-900 dark:text-white">{poster.title}</h4>
-                    <p className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                       {poster.size} · {styleName} · {providerLabel}
                       {poster.carouselSlides?.length ? ` · ${poster.carouselSlides.length} Slides` : ''}
                     </p>
@@ -169,7 +169,7 @@ export function CreativeGalleryPage({
                     <button
                       type="button"
                       onClick={() => onEditPoster(poster.id)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#EA580C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#C2410C]"
                     >
                       <Edit3 className="h-3.5 w-3.5" /> Edit
                     </button>
@@ -215,7 +215,7 @@ export function CreativeGalleryPage({
             {state.reels.map((r) => (
               <div
                 key={r.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C]"
+                className="flex flex-col justify-between gap-3 studio-card p-4"
               >
                 {r.renderStatus === 'READY' && r.renderedVideoUrl && (
                   <div className="overflow-hidden rounded-lg bg-black">
@@ -231,7 +231,7 @@ export function CreativeGalleryPage({
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.title}</p>
-                    <p className="font-mono text-[11px] tabular-nums text-slate-500">
+                    <p className="font-mono text-xs tabular-nums text-slate-500">
                       {r.resolution} · {r.scenes.length} scenes · {r.durationActualSec ? `${r.durationActualSec}s · ` : ''}
                       {r.fileSizeBytes ? `${Math.round(r.fileSizeBytes / 1024)} KB · ` : ''}
                       {r.approvedForPublish ? 'APPROVED' : r.renderStatus}
@@ -254,7 +254,7 @@ export function CreativeGalleryPage({
                         setDownloadingReelId(null);
                       }
                     }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#EA580C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-50"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {downloadingReelId === r.id ? 'Preparing...' : 'MP4'}
@@ -355,7 +355,7 @@ export function ContentCalendarPage({
   return (
     <div className="mx-auto max-w-[1380px] space-y-6">
       {/* Calendar Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-white/15 dark:bg-[#101114]">
             {(['month', 'week', 'day'] as const).map((m) => (
@@ -364,7 +364,7 @@ export function ContentCalendarPage({
                 type="button"
                 onClick={() => setViewMode(m)}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize ${
-                  viewMode === m ? 'bg-[#F97316] text-white' : 'text-slate-600 dark:text-slate-300'
+                  viewMode === m ? 'bg-[#EA580C] text-white' : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {m}
@@ -406,7 +406,7 @@ export function ContentCalendarPage({
           />
           <button
             type="submit"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-white hover:bg-orange-600"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 text-xs font-semibold text-white hover:bg-[#C2410C]"
           >
             <CalendarIcon className="h-3.5 w-3.5" /> Schedule
           </button>
@@ -414,7 +414,7 @@ export function ContentCalendarPage({
       </div>
 
       {/* Draggable Unscheduled Approved Campaigns Tray */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="studio-card p-4">
         <p className="mb-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
           Drag an Approved campaign onto any day below to reschedule (Asia/Kolkata):
         </p>
@@ -472,7 +472,7 @@ export function ContentCalendarPage({
                 const campId = e.dataTransfer.getData('text/plain');
                 if (campId) scheduleCampaignToDate(campId, day.istKey);
               }}
-              className="min-h-[140px] rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#15171C]"
+              className="min-h-[140px] studio-card p-3"
             >
               <div className="mb-2 border-b border-slate-100 pb-1.5 text-xs font-semibold text-slate-700 dark:border-white/10 dark:text-slate-200">
                 {day.label}
@@ -486,14 +486,14 @@ export function ContentCalendarPage({
                     className="cursor-grab rounded-lg border border-orange-200 bg-orange-50/70 p-2 text-xs dark:border-orange-500/30 dark:bg-orange-500/10"
                   >
                     <p className="font-semibold text-slate-900 dark:text-white">{c.title}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                       {c.targetPlatforms.join(', ')} · {c.state}
                     </p>
                     {c.posterId && (
                       <button
                         type="button"
                         onClick={() => onOpenPoster(c.posterId!)}
-                        className="mt-1 text-[11px] font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                        className="mt-1 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
                       >
                         Preview Poster
                       </button>

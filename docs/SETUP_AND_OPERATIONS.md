@@ -9,14 +9,13 @@
    - Enables Row Level Security restricting studio operations to JWTs with `app_metadata.role IN ('owner', 'admin', 'marketing_manager')`.
 3. In the Studio → **Integrations**, enter your `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and map your existing product/order table & column names (`products`, `selling_price`, `stock_qty`, etc.). Set `SUPABASE_SERVICE_ROLE_KEY` strictly in server environment secrets.
 
-## 2. Official Meta Graph API Setup (Facebook Page & Instagram Professional)
-1. In **Meta for Developers**, create a Business App and add **Facebook Login for Business** + **Instagram Graph API**.
-2. Add these exact Valid OAuth Redirect URIs:
-   - Development: `https://ais-dev-ndqxeher3neoshabvzvwai-993467481474.asia-east1.run.app/auth/meta/callback`
-   - Shared/Production: `https://ais-pre-ndqxeher3neoshabvzvwai-993467481474.asia-east1.run.app/auth/meta/callback`
-3. Set `META_APP_ID` and `META_APP_SECRET` in server secrets.
-4. Ensure your Instagram account is a **Business** or **Creator** Professional account linked to your Balaji Provision Store Facebook Page (personal Instagram accounts are blocked by Meta API).
-5. Request permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`.
+## 2. Meta (Facebook Page and Instagram professional account)
+1. At **Meta for Developers**, create a Business app with **Facebook Login for Business** and the **Instagram API**.
+2. Add the redirect address shown in the studio under **Connections**. It is `<your address>/auth/meta/callback`, for example `http://localhost:3100/auth/meta/callback`. An online studio needs `APP_URL` set to its own https address.
+3. Enter the App ID and App Secret under **Connections**, switch the app to **Live**, then press **Connect Facebook and Instagram**.
+4. The Instagram account must be a **Business** or **Creator** account linked to your Facebook Page.
+5. Permissions used: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`.
+6. Instagram collects pictures from a public link. Add the Supabase service key (section 1), or run the studio on a public https address. Reels are uploaded directly and do not need this.
 
 ## 3. n8n Webhook Contract
 - **Base URL**: Configured via `N8N_WEBHOOK_BASE_URL` or Integrations page.
@@ -32,9 +31,9 @@
   - `X-Balaji-Signature`: `sha256=<HMAC_SHA256(body, N8N_WEBHOOK_SECRET)>`
 - **Inbound Callback**: `POST /api/webhooks/n8n/:workflow` (validated against `X-Balaji-Signature`).
 
-## 4. Deployment & Operational Checklist
-- Build: `npm run build`
-- Start server: `npm run start` (runs `node server.ts` on port `3000`)
-- Verify FFmpeg is installed on host for 9:16 1080×1920 H.264 MP4 rendering (`ffmpeg -version`).
-- Verify `GEMINI_API_KEY` is configured in server environment secrets.
-- Confirm `requireOwnerApproval: true` and `enablePaidWhatsAppMessaging: false` in Brand Settings before onboarding staff editors.
+## 4. Running it
+- `npm run build`, then `npm start`. Set `PORT` in `.env` if 3000 is taken.
+- FFmpeg with librsvg, libass and libx264 is required (`ffmpeg -version`).
+- The first owner password can be created on this computer. From another device, enter the setup code printed in the server log. `STUDIO_OWNER_PASSWORD` in the environment overrides it.
+- Staff can sign in with Supabase only if `app_metadata.role` is set to `owner`, `admin`, `reviewer` or `editor`.
+- `.studio-data` holds the database (with an automatic backup copy), keys and media. A host that erases its disk on restart, such as a plain Cloud Run container, will lose it. Use a computer or server with permanent storage.

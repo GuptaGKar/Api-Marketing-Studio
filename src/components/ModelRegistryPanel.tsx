@@ -293,7 +293,7 @@ export function ModelRegistryPanel({
   return (
     <div className="space-y-6">
       {/* Header & Free Connection Check */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-5">
         <div>
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             AI Model Manager &amp; Live Provider Pricing
@@ -304,7 +304,7 @@ export function ModelRegistryPanel({
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {report && (
-            <span className="font-mono text-[11px] text-slate-500">
+            <span className="font-mono text-xs text-slate-500">
               {report.freeModelsCount} free · {videoModels.filter((v) => v.compatibleForTextToVideo).length} compatible video ·{' '}
               Updated {new Date(report.refreshedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
             </span>
@@ -322,7 +322,7 @@ export function ModelRegistryPanel({
             type="button"
             disabled={refreshing}
             onClick={() => void handleManualRefresh()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#F97316] px-4 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#EA580C] px-4 text-xs font-bold text-white hover:bg-[#C2410C] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh Models
@@ -354,7 +354,7 @@ export function ModelRegistryPanel({
       )}
 
       {/* Searchable Live OpenRouter Video Models List (Assign to Realistic Mode) */}
-      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="space-y-4 studio-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/10">
           <div className="flex items-center gap-2.5">
             <Film className="h-5 w-5 text-[#F97316]" />
@@ -362,7 +362,7 @@ export function ModelRegistryPanel({
               <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                 OpenRouter Live Video Models — Realistic Mode Assignment
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Fetched from <code className="font-mono">GET /api/v1/videos/models</code> · Active Realistic Model:{' '}
                 <strong className="font-mono text-slate-800 dark:text-slate-200">
                   {openRouterConfigured === false
@@ -392,9 +392,9 @@ export function ModelRegistryPanel({
               key={f.id}
               type="button"
               onClick={() => setVideoFamily(f.id)}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                 videoFamily === f.id
-                  ? 'bg-[#F97316] text-white'
+                  ? 'bg-[#EA580C] text-white'
                   : 'border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:border-[#F97316] dark:border-white/10 dark:bg-[#101114] dark:text-slate-300'
               }`}
             >
@@ -415,7 +415,7 @@ export function ModelRegistryPanel({
           <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:border-white/10 dark:bg-[#101114]">
+                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-white/10 dark:bg-[#101114]">
                   <th className="px-3.5 py-2.5">Video Model</th>
                   <th className="px-3.5 py-2.5">Durations</th>
                   <th className="px-3.5 py-2.5">Resolutions &amp; Ratios</th>
@@ -438,28 +438,28 @@ export function ModelRegistryPanel({
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-slate-900 dark:text-white">{vm.name}</span>
                           {!vm.compatibleForTextToVideo && (
-                            <span className="font-mono text-[10px] font-bold text-amber-600">
+                            <span className="font-mono text-xs font-bold text-amber-600">
                               [Incompatible]
                             </span>
                           )}
                         </div>
-                        <p className="font-mono text-[11px] text-slate-500">{vm.id}</p>
+                        <p className="font-mono text-xs text-slate-500">{vm.id}</p>
                         {vm.compatibilityReason && (
-                          <p className="mt-0.5 max-w-xs text-[11px] text-amber-700 dark:text-amber-300">
+                          <p className="mt-0.5 max-w-xs text-xs text-amber-700 dark:text-amber-300">
                             {vm.compatibilityReason}
                           </p>
                         )}
                       </td>
-                      <td className="px-3.5 py-3 align-top font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      <td className="px-3.5 py-3 align-top font-mono text-xs text-slate-700 dark:text-slate-300">
                         {vm.supportedDurations.length > 0
                           ? vm.supportedDurations.length > 6
                             ? `${vm.supportedDurations[0]}–${vm.supportedDurations[vm.supportedDurations.length - 1]}s`
                             : `${vm.supportedDurations.join(', ')}s`
                           : 'None'}
                       </td>
-                      <td className="px-3.5 py-3 align-top font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      <td className="px-3.5 py-3 align-top font-mono text-xs text-slate-700 dark:text-slate-300">
                         <p>{vm.supportedResolutions.join(', ') || 'None'}</p>
-                        <p className="mt-0.5 text-[10px] text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-500">
                           {vm.supportedAspectRatios.join(', ') || 'No ratios'}
                         </p>
                       </td>
@@ -476,7 +476,7 @@ export function ModelRegistryPanel({
                           </span>
                         )}
                       </td>
-                      <td className="px-3.5 py-3 text-right align-top font-mono text-[11px]">
+                      <td className="px-3.5 py-3 text-right align-top font-mono text-xs">
                         {minInrPerSec !== null ? (
                           <div>
                             <p className="font-semibold text-slate-900 dark:text-white">
@@ -486,7 +486,7 @@ export function ModelRegistryPanel({
                                 : ''}
                               /s
                             </p>
-                            <p className="text-[10px] text-slate-500">
+                            <p className="text-xs text-slate-500">
                               ~₹{(minInrPerSec * defaultDur).toFixed(2)} ({defaultDur}s) · {vm.pricingNote}
                             </p>
                           </div>
@@ -500,7 +500,7 @@ export function ModelRegistryPanel({
                             type="button"
                             disabled={assigningModelId === vm.id || isAssigned}
                             onClick={() => void handleAssignVideoModel(vm)}
-                            className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[11px] font-bold transition-colors ${
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-bold transition-colors ${
                               isAssigned
                                 ? 'bg-emerald-600 text-white'
                                 : 'border border-slate-200 bg-white text-slate-800 hover:border-[#F97316] hover:text-[#F97316] dark:border-white/15 dark:bg-[#101114] dark:text-slate-100'
@@ -518,7 +518,7 @@ export function ModelRegistryPanel({
                             )}
                           </button>
                         ) : (
-                          <span className="text-[11px] text-slate-400">Not Eligible</span>
+                          <span className="text-xs text-slate-400">Not Eligible</span>
                         )}
                       </td>
                     </tr>
@@ -536,12 +536,12 @@ export function ModelRegistryPanel({
           {report.providers.map((p) => (
             <div
               key={p.provider}
-              className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-[#15171C]"
+              className="studio-card p-3.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-900 dark:text-white">{p.label}</span>
                 <span
-                  className={`text-[11px] font-semibold ${
+                  className={`text-xs font-semibold ${
                     p.status === 'connected'
                       ? 'text-emerald-600'
                       : p.status === 'restricted'
@@ -554,7 +554,7 @@ export function ModelRegistryPanel({
                   {p.status === 'requires_configuration' ? 'Not Configured' : p.status.replace(/_/g, ' ')}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">{p.note}</p>
+              <p className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">{p.note}</p>
             </div>
           ))}
         </div>
@@ -627,14 +627,14 @@ export function ModelRegistryPanel({
       </div>
 
       {/* Clean Tabular Model Matrix */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#15171C]">
+      <div className="overflow-hidden studio-card">
         {loading ? (
           <div className="p-8 text-center text-xs text-slate-500">Discovering live provider capabilities &amp; pricing...</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:border-white/10 dark:bg-[#101114]">
+                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-white/10 dark:bg-[#101114]">
                   <th className="px-4 py-3">Model</th>
                   <th className="px-4 py-3">Provider</th>
                   <th className="px-4 py-3">Capability</th>
@@ -650,10 +650,10 @@ export function ModelRegistryPanel({
                     <tr key={m.id} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900 dark:text-white">{m.name}</p>
-                        <p className="font-mono text-[11px] text-slate-500">{m.modelId}</p>
+                        <p className="font-mono text-xs text-slate-500">{m.modelId}</p>
                         {m.capability === 'video' &&
                           (m.limits?.supportedDurations?.length || m.limits?.supportedResolutions?.length) && (
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                            <p className="mt-0.5 font-mono text-xs text-slate-600 dark:text-slate-300">
                               {m.limits?.supportedDurations?.length
                                 ? `Durations: ${m.limits.supportedDurations.join(', ')}s`
                                 : 'Durations: custom'}
@@ -663,7 +663,7 @@ export function ModelRegistryPanel({
                             </p>
                           )}
                         {m.availabilityReason && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">{m.availabilityReason}</p>
+                          <p className="mt-0.5 text-xs text-slate-500">{m.availabilityReason}</p>
                         )}
                       </td>
                       <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{m.providerLabel}</td>
