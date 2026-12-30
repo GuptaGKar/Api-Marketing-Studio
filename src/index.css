@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Tells phones that the studio has its own light and dark looks. Without this, browsers with "dark mode for sites" repaint the light one black. */
+:root { color-scheme: only light; }
+:root.dark { color-scheme: only dark; }
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
@@ -77,4 +81,21 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* One look for every panel in the studio, in both themes. */
+@utility studio-card {
+  border-radius: 1rem;
+  border: 1px solid #E8EAEE;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 28px -20px rgb(15 23 42 / 0.18);
+  .dark & {
+    border-color: rgb(255 255 255 / 0.09);
+    background: #17191F;
+    box-shadow: none;
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }

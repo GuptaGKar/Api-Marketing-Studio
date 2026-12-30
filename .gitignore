@@ -6,3 +6,13 @@ coverage/
 *.log
 .env*
 !.env.example
+.studio-data/
+__pycache__/
+
+# Large files that stay on this computer. The studio works without them.
+samples/*.mp4
+# Skills from other people, installed from their own repositories: see THIRD_PARTY_NOTICES.md
+library/lemo-opuscar/
+.claude/skills/lemo-opuscar/
+.claude/skills/video-shotcraft/
+.claude/settings.local.json

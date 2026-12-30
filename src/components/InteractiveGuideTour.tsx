@@ -27,125 +27,109 @@ interface TourStep {
 
 const TOUR_STEPS: TourStep[] = [
   {
-    id: 'step-create-format',
-    section: 'create-ad',
-    targetSelector: '[data-tour-id="tour-format-grid"]',
-    fallbackSelector: '[data-tour-id="tour-nav-create"]',
-    title: '1. Choose Ad Format (Poster or Realistic AI Reel)',
-    titleHindi: '१. विज्ञापन का प्रकार चुनें',
-    description:
-      'Pick Poster / Image Ad for storefront promos or Realistic AI Reel for vertical 9:16 Hindi/Hinglish commercials.',
-    tip: 'Click "Realistic AI Reel" anytime you want a 15–24 second video advertisement.',
+    id: 'business',
+    section: 'business',
+    targetSelector: '[data-tour-id="tour-nav-business"]',
+    fallbackSelector: '[data-tour-id="tour-nav-business"]',
+    title: '1. Check your business facts',
+    titleHindi: '१. अपने बिज़नेस की जानकारी जाँचें',
+    description: 'Correct the phone number, address, areas and offers, then press Save. Every script and prompt is built from this page.',
+    tip: 'A model can only claim what is written here, so add new offers as soon as they start.',
   },
   {
-    id: 'step-idea-mode',
-    section: 'create-ad',
-    targetSelector: '[data-tour-id="tour-idea-input"]',
-    fallbackSelector: '[data-tour-id="tour-format-grid"]',
-    title: '2. Type Your Campaign Idea & Pick Quality Mode',
-    titleHindi: '२. अपना आइडिया लिखें',
-    description:
-      'Simply describe what you want to promote in Hindi, Hinglish, or English. AI Creative Director automatically chooses layout, fonts, script & style.',
-    tip: 'Use Balanced mode by default, or switch to Economy for minimum cost.',
+    id: 'models',
+    section: 'models',
+    targetSelector: '[data-tour-id="tour-nav-models"]',
+    fallbackSelector: '[data-tour-id="tour-nav-models"]',
+    title: '2. Choose your AI models',
+    titleHindi: '२. अपने AI मॉडल चुनें',
+    description: 'Pick who writes, draws, films and speaks. You can change any of them later without starting again.',
+    tip: 'The free voices and Studio animation cost nothing.',
   },
   {
-    id: 'step-cost-check',
-    section: 'create-ad',
-    targetSelector: '[data-tour-id="tour-generate-btn"]',
-    fallbackSelector: '[data-tour-id="tour-nav-create"]',
-    title: '3. Check Estimated Generation Cost Before Paying',
-    titleHindi: '३. जनरेशन से पहले खर्च देखें',
-    description:
-      'Clicking "Generate Advertisement" first creates a complete AI Creative Director storyboard and exact ₹ cost estimate at zero paid image/video spend.',
-    tip: 'You can test 1 scene first ("Generate One Test Scene") or make a ₹0 branded layout!',
+    id: 'connections',
+    section: 'connections',
+    targetSelector: '[data-tour-id="tour-nav-connections"]',
+    fallbackSelector: '[data-tour-id="tour-nav-connections"]',
+    title: '3. Connect your accounts',
+    titleHindi: '३. अकाउंट जोड़ें',
+    description: 'Add your OpenRouter key for paid models, then connect Facebook and Instagram.',
+    tip: 'You can make and download everything before connecting an account.',
   },
   {
-    id: 'step-preview-save',
-    section: 'creations',
-    targetSelector: '[data-tour-id="tour-creations-grid"]',
-    fallbackSelector: '[data-tour-id="tour-nav-creations"]',
-    title: '4. Find, Preview, Edit & Save Your Creations',
-    titleHindi: '४. सभी सेव किए गए विज्ञापन देखें',
-    description:
-      'My Creations stores all posters, stories, carousels, reels, and drafts in one clean gallery.',
-    tip: 'Click any creation card to Preview, Edit layers, Download PNG/MP4, Duplicate, or Approve.',
+    id: 'characters',
+    section: 'characters',
+    targetSelector: '[data-tour-id="tour-nav-characters"]',
+    fallbackSelector: '[data-tour-id="tour-nav-characters"]',
+    title: '4. Meet your characters',
+    titleHindi: '४. अपने किरदार चुनें',
+    description: 'Change their look, personality and voice, or describe a new one in your own words.',
+    tip: 'Press Hear it to check a voice before using it.',
   },
   {
-    id: 'step-search-creations',
-    section: 'creations',
-    targetSelector: '[data-tour-id="tour-creations-search"]',
-    fallbackSelector: '[data-tour-id="tour-nav-creations"]',
-    title: '5. Search Saved Ads Instantly',
-    titleHindi: '५. पुराना विज्ञापन तुरंत खोजें',
-    description:
-      'Use search and format filters above the gallery to quickly pull up past posters, festival ads, or product shoots.',
-    tip: 'Technical model info stays hidden cleanly inside "Advanced Information".',
+    id: 'idea',
+    section: 'autopilot',
+    targetSelector: '#idea',
+    fallbackSelector: '[data-tour-id="tour-nav-autopilot"]',
+    title: '5. Describe your idea',
+    titleHindi: '५. अपना आइडिया बताइए',
+    description: 'Type or speak it the way you would tell a friend, choose characters and products, and press Create.',
+    tip: 'Paid pictures and video always show the price first.',
   },
   {
-    id: 'step-approve-publish',
-    section: 'publish',
-    targetSelector: '[data-tour-id="tour-publish-workflow"]',
-    fallbackSelector: '[data-tour-id="tour-nav-publish"]',
-    title: '6. Approve, Schedule & Publish to Instagram or Facebook',
-    titleHindi: '६. अप्रूव करें और सोशल मीडिया पर पब्लिश करें',
-    description:
-      'Select any creation, verify caption and CTA, approve the exact version, and click Publish Now or Schedule Post.',
-    tip: 'Nothing is ever published without explicit owner approval.',
+    id: 'approve',
+    section: 'autopilot',
+    targetSelector: '[data-tour-id="tour-nav-autopilot"]',
+    fallbackSelector: '[data-tour-id="tour-nav-autopilot"]',
+    title: '6. Check, approve, publish',
+    titleHindi: '६. देखिए, मंज़ूरी दीजिए, पब्लिश कीजिए',
+    description: 'Open a finished piece, choose where it should go, and publish now or schedule it. Nothing goes out without your approval.',
+    tip: 'Ask for a change and tick Remember. The studio follows it in every new piece.',
   },
   {
-    id: 'step-settings-hub',
-    section: 'settings',
-    targetSelector: '[data-tour-id="tour-settings-tabs"]',
-    fallbackSelector: '[data-tour-id="tour-nav-settings"]',
-    title: '7. Manage Store Info, Budget & Advanced Tools in Settings',
-    titleHindi: '७. बिज़नेस सेटिंग्स और बजट कंट्रोल',
-    description:
-      'Update Balaji store contact/colors, monitor monthly budget caps, connect Meta/Supabase, or open full manual editors anytime.',
-    tip: 'You can restart this guide anytime from the "How to Use" button at the top.',
+    id: 'weekly',
+    section: 'autopilot',
+    targetSelector: '[data-tour-id="tour-nav-autopilot"]',
+    fallbackSelector: '[data-tour-id="tour-nav-autopilot"]',
+    title: '7. Let it prepare drafts for you',
+    titleHindi: '७. हर हफ्ते अपने आप ड्राफ्ट',
+    description: 'Turn on Weekly drafts at the bottom of this page. New pieces wait for you on the days you choose.',
+    tip: 'Keep this computer and the studio running on those days.',
   },
 ];
 
 const HINDI_TUTORIAL_SCENES = [
   {
-    time: '0:00 – 0:15',
-    title: 'परिचय — 4 आसान सेक्शन',
-    uiAction: 'Side bar में Create Ad, My Creations, Publish और Settings दिखाएं',
-    zoomNote: 'Zoom gently on the 4-item navigation menu.',
-    script:
-      'नमस्ते! Balaji AI Marketing Studio में आपका स्वागत है। अब पूरा स्टूडियो सिर्फ 4 आसान सेक्शन में है — Create Ad, My Creations, Publish और Settings।',
+    time: '1',
+    title: 'बिज़नेस की जानकारी',
+    uiAction: 'My Business खोलें, जानकारी जाँचें और Save दबाएँ',
+    zoomNote: 'Phone number, address, areas and offers.',
+    script: 'सबसे पहले My Business में अपना सही नंबर, पता, डिलीवरी एरिया और ऑफ़र लिखिए। हर स्क्रिप्ट और हर प्रॉम्प्ट इसी जानकारी से बनता है।',
   },
   {
-    time: '0:15 – 0:45',
-    title: 'विज्ञापन और रील बनाना',
-    uiAction: 'Create Ad में Poster या Realistic AI Reel चुनें, हिंदी आइडिया टाइप करें और Generate Advertisement दबाएं',
-    zoomNote: 'Highlight campaign idea box & Balanced mode selector.',
-    script:
-      'नया पोस्टर या 20 सेकंड की हिंदी रील बनाने के लिए बस Create Ad पर जाएं, अपना आइडिया लिखें और Generate Advertisement पर क्लिक करें। AI खुद ही स्क्रिप्ट, डिज़ाइन स्टाइल, फ़ॉन्ट और ब्रांडिंग तैयार कर देता है।',
+    time: '2',
+    title: 'मॉडल और अकाउंट',
+    uiAction: 'AI Models में मॉडल चुनें, Connections में key और Facebook/Instagram जोड़ें',
+    zoomNote: 'Price is shown next to every model.',
+    script: 'AI Models में चुनिए कि स्क्रिप्ट, तस्वीर, वीडियो और आवाज़ कौन सा मॉडल बनाएगा। फिर Connections में अपने अकाउंट जोड़िए।',
   },
   {
-    time: '0:45 – 1:10',
-    title: 'खर्च नियंत्रण और टेस्ट सीन',
-    uiAction: 'Cost Estimate बॉक्स, Generate One Test Scene और Preview/Edit बटन दिखाएं',
-    zoomNote: 'Zoom onto "Estimated generation cost: ₹XX" & consent checkbox.',
-    script:
-      'किसी भी पेड AI इमेज या वीडियो से पहले आपको साफ अनुमानित खर्च दिखता है। आप चाहें तो पहले सिर्फ एक टेस्ट सीन बनाकर देख सकते हैं या ₹0 में इंस्टेंट ब्रांडेड लेआउट बना सकते हैं।',
+    time: '3',
+    title: 'आइडिया से पूरा कंटेंट',
+    uiAction: 'Autopilot में आइडिया लिखें या बोलें, किरदार चुनें और Create दबाएँ',
+    zoomNote: 'Paid steps always show the cost first.',
+    script: 'Autopilot में अपना आइडिया लिखिए या बोलिए, किरदार और सामान चुनिए। रील, पोस्ट, स्टोरी और WhatsApp मैसेज एक साथ तैयार हो जाते हैं। खर्च पहले दिखता है।',
   },
   {
-    time: '1:10 – 1:35',
-    title: 'सेव, एडिट और पब्लिश वर्कफ़्लो',
-    uiAction: 'My Creations खोलें, एक क्रिएशन चुनकर Approve & Publish पेज पर शेड्यूल करें',
-    zoomNote: 'Highlight Approve Exact Version & Schedule button.',
-    script:
-      'आपके सभी पोस्टर और वीडियो My Creations में सेव रहते हैं। यहाँ से आप प्रीव्यू, एडिट, डाउनलोड या डुप्लीकेट कर सकते हैं। पब्लिश करने से पहले ओनर अप्रूवल ज़रूरी है — फिर एक क्लिक में Instagram या Facebook पर शेड्यूल करें।',
+    time: '4',
+    title: 'मंज़ूरी और पब्लिश',
+    uiAction: 'तैयार पीस खोलें, जगह चुनें, फिर Approve and publish या Schedule दबाएँ',
+    zoomNote: 'Nothing is published without approval.',
+    script: 'तैयार चीज़ देखिए, ज़रूरत हो तो बदलाव माँगिए, फिर मंज़ूरी दीजिए। आपकी मंज़ूरी के बिना कुछ भी पब्लिश नहीं होता।',
   },
 ];
 
-const FULL_HINDI_SCRIPT =
-  'नमस्ते! Balaji AI Marketing Studio में आपका स्वागत है। अब मार्केटिंग करना बेहद आसान है — पूरे ऐप में सिर्फ 4 मुख्य हिस्से हैं: Create Ad, My Creations, Publish और Settings। ' +
-  'सबसे पहले Create Ad में जाएं। यहाँ आप Poster, Realistic AI Reel, Product Ad, Story या Carousel चुन सकते हैं। बस अपना आइडिया लिखें — जैसे "बालाजी किराना होम डिलीवरी के लिए 20 सेकंड का हिंदी विज्ञापन"। ' +
-  'Generate Advertisement दबाते ही हमारा AI Creative Director पूरी स्क्रिप्ट, स्टाइल और सीन प्लान तैयार करता है और पहले ही अनुमानित खर्च (₹) दिखाता है। आपकी मंज़ूरी के बिना कोई पेड चार्ज नहीं कटता — आप एक टेस्ट सीन भी आज़मा सकते हैं। ' +
-  'तैयार होने के बाद आप एड को Preview, Edit, Save या Approve कर सकते हैं। आपके सारे प्रोजेक्ट My Creations में सुरक्षित रहते हैं। ' +
-  'आखिर में Publish टैब में जाकर क्रिएशन चुनें, कैप्शन जांचें, और Instagram या Facebook पर तुरंत पब्लिश या शेड्यूल करें। धन्यवाद!';
+const FULL_HINDI_SCRIPT = HINDI_TUTORIAL_SCENES.map((s) => s.script).join(' ');
 
 interface InteractiveGuideTourProps {
   openGuideHub: boolean;

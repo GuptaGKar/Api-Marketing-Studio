@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
@@ -26,13 +27,13 @@ import {
   clearSessionCookie,
   createSessionToken,
   extractSessionFromRequest,
+  isDirectLocalRequest,
   rateLimit,
   requireRole,
   requireStudioAuth,
   setSessionCookie,
   verifySupabaseUserJwt,
   type AuthenticatedRequest,
-  type StudioRole,
   type StudioSession,
 } from './server/auth.ts';
 import {
@@ -54,7 +55,23 @@ import {
   planAndEstimateCreativeDirector,
   updateRecentPlan,
 } from './server/creativeDirectorEngine.ts';
+import {
+  PublishBlocked,
+  ensureTrackingLink,
+  publishCampaign,
+  publishDueCampaigns,
+  refreshCampaignPrices,
+  sampleContactProblem,
+  savePosterPicture,
+} from './server/campaignPublish.ts';
+import { recoverKits } from './server/autopilot.ts';
+import { publishDueKits } from './server/delivery.ts';
 import { applyDirectorInstruction } from './server/directorSupervisor.ts';
+import { useBundledFonts } from './server/fonts.ts';
+import { kitRoutes } from './server/kitRoutes.ts';
+import { resolveSignedMedia } from './server/publisher.ts';
+import { runWeeklyAutopilot } from './server/weekly.ts';
+import { normalisePhone, maskPhone, publicContacts } from './server/whatsapp.ts';
 import {
   generateCampaignWithGemini,
   generatePosterCopyWithCreativeDirector,
@@ -66,11 +83,21 @@ import {
 } from './server/geminiService.ts';
 import {
   buildMetaAuthUrl,
+  consumeMetaAuthState,
   disconnectMetaVault,
   exchangeMetaCodeForTokens,
   getMetaOAuthConfig,
-  publishToMetaPlatform,
+  currentMetaState,
+  getBaseUrl,
 } from './server/metaConnector.ts';
+import {
+  MIN_PASSWORD_LENGTH,
+  checkOwnerPassword,
+  isOwnerPasswordSet,
+  loadStoredKeys,
+  setOwnerPassword,
+  setupCode,
+} from './server/secrets.ts';
 import { triggerN8nWorkflow, verifyN8nInboundSignature } from './server/n8nConnector.ts';
 import { getAiModelRegistry, refreshAiModelRegistry } from './server/modelRegistry.ts';
 import {
@@ -127,7 +154,20 @@ import type {
   TrackingLink,
 } from './server/types.ts';
 
-const PORT = 3000;
+loadStoredKeys();
+useBundledFonts();
+
+const PORT = Number(process.env.PORT) || 3000;
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/** JSON that is safe inside an inline <script>. */
+function scriptJson(value: unknown): string {
+  return JSON.stringify(value ?? '').replace(/</g, '\\u003c');
+}
+
 const app = express();
 const VALID_POSTER_SIZES: PosterSize[] = ['1080x1080', '1080x1350', '1080x1920', '1200x628', '1920x1080'];
 
@@ -147,6 +187,17 @@ app.get('/api/assets/generated/:filename', (req, res) => {
   }
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.sendFile(filePath);
+});
+
+// One file, for one hour, to whoever holds the signed link. Instagram uses this to collect pictures.
+app.get('/public-media/:expires/:signature/*', (req, res) => {
+  const name = (req.params as unknown as Record<string, string>)[0];
+  const file = resolveSignedMedia(name, Number(req.params.expires), req.params.signature);
+  if (!file) {
+    res.status(404).end();
+    return;
+  }
+  res.sendFile(file);
 });
 
 // 1. Health & Capability Check
@@ -173,32 +224,44 @@ app.get('/api/auth/session', (req, res) => {
   res.json({
     authenticated: Boolean(session),
     session,
+    needsPasswordSetup: !isOwnerPasswordSet(),
+    needsSetupCode: !isDirectLocalRequest(req),
     supabaseAuthConfigured: Boolean(db.supabaseConfig.url && db.supabaseConfig.anonKey),
   });
 });
 
-app.post('/api/auth/login', rateLimit(20, 60_000), (req, res) => {
-  const { email, name, role } = (req.body || {}) as {
-    email?: string;
-    name?: string;
-    role?: StudioRole;
-  };
-  const cleanEmail = (email || 'owner@balajiprovision.in').trim();
-  const cleanRole: StudioRole =
-    role && ['owner', 'admin', 'reviewer', 'editor'].includes(role) ? role : 'owner';
+app.post('/api/auth/login', rateLimit(10, 60_000), (req, res) => {
+  const { password, name, code } = (req.body || {}) as { password?: string; name?: string; code?: string };
+  const typed = String(password || '');
+
+  if (!isOwnerPasswordSet()) {
+    // First run: whoever is at this computer (or can read the server log) becomes the owner.
+    if (!isDirectLocalRequest(req) && code !== setupCode) {
+      res.status(403).json({ error: 'Enter the setup code printed in the server log to create the owner password.' });
+      return;
+    }
+    if (typed.length < MIN_PASSWORD_LENGTH) {
+      res.status(400).json({ error: `Choose a password of at least ${MIN_PASSWORD_LENGTH} characters.` });
+      return;
+    }
+    setOwnerPassword(typed);
+  } else if (!checkOwnerPassword(typed)) {
+    res.status(401).json({ error: 'Wrong password.' });
+    return;
+  }
 
   const session: StudioSession = {
-    userId: `local-${crypto.createHash('md5').update(cleanEmail).digest('hex').slice(0, 10)}`,
-    email: cleanEmail,
+    userId: 'local-owner',
+    email: 'owner@balajiprovision.in',
     name: (name || 'Balaji Store Owner').trim(),
-    role: cleanRole,
+    role: 'owner',
     authProvider: 'local_studio',
     issuedAt: Date.now(),
     expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
   };
 
   const token = createSessionToken(session);
-  setSessionCookie(res, token);
+  setSessionCookie(req, res, token);
 
   const db = loadDatabase();
   appendAuditLog(db, {
@@ -225,11 +288,11 @@ app.post('/api/auth/supabase-login', rateLimit(20, 60_000), async (req, res) => 
     db.supabaseConfig.anonKey
   );
   if (!session) {
-    res.status(401).json({ error: 'Invalid or unauthorized Supabase Admin session.' });
+    res.status(401).json({ error: 'This Supabase account is not allowed in. Set app_metadata.role to owner, admin, reviewer or editor.' });
     return;
   }
   const token = createSessionToken(session);
-  setSessionCookie(res, token);
+  setSessionCookie(req, res, token);
   appendAuditLog(db, {
     actor: session.email,
     role: session.role,
@@ -240,8 +303,8 @@ app.post('/api/auth/supabase-login', rateLimit(20, 60_000), async (req, res) => 
   res.json({ authenticated: true, session, token });
 });
 
-app.post('/api/auth/logout', (_req, res) => {
-  clearSessionCookie(res);
+app.post('/api/auth/logout', (req, res) => {
+  clearSessionCookie(req, res);
   res.json({ ok: true });
 });
 
@@ -266,7 +329,7 @@ app.get('/api/studio/state', requireStudioAuth, async (_req, res) => {
       ...db.supabaseConfig,
       anonKey: db.supabaseConfig.anonKey ? '••••••••' : '',
     },
-    metaIntegration: db.metaIntegration,
+    metaIntegration: { ...currentMetaState(), lastError: db.metaIntegration.lastError },
     n8nIntegration: db.n8nIntegration,
     products: db.products,
     campaigns: visibleCampaigns,
@@ -276,7 +339,7 @@ app.get('/api/studio/state', requireStudioAuth, async (_req, res) => {
     trackingLinks: visibleLinks,
     trackingEvents: db.trackingEvents,
     aiUsage: db.aiUsage,
-    whatsappContacts: db.whatsappContacts,
+    whatsappContacts: publicContacts(db),
     stylePresets: db.stylePresets || [],
     savedVideoBriefs: db.savedVideoBriefs || [],
     providerStats: db.providerStats || {},
@@ -294,7 +357,7 @@ app.get('/api/studio/state', requireStudioAuth, async (_req, res) => {
   });
 });
 
-app.post('/api/studio/demo-mode', requireStudioAuth, (req: AuthenticatedRequest, res) => {
+app.post('/api/studio/demo-mode', requireStudioAuth, requireRole(['owner', 'admin']), (req: AuthenticatedRequest, res) => {
   const { enabled } = (req.body || {}) as { enabled?: boolean };
   const db = loadDatabase();
   db.demoMode = Boolean(enabled);
@@ -308,7 +371,7 @@ app.post('/api/studio/demo-mode', requireStudioAuth, (req: AuthenticatedRequest,
   res.json({ demoMode: db.demoMode });
 });
 
-app.post('/api/studio/setup', requireStudioAuth, (req: AuthenticatedRequest, res) => {
+app.post('/api/studio/setup', requireStudioAuth, requireRole(['owner', 'admin']), (req: AuthenticatedRequest, res) => {
   const { brandSettings, demoMode } = (req.body || {}) as {
     brandSettings?: Partial<BrandSettings>;
     demoMode?: boolean;
@@ -441,12 +504,22 @@ app.get('/api/integrations/supabase/image-proxy', async (req, res) => {
     return;
   }
   const db = loadDatabase();
+  const inCatalogue = db.products.some((p) => p.imageUrl.includes(encodeURIComponent(rawUrl)) || p.imageUrl === rawUrl);
+  if (!inCatalogue && !extractSessionFromRequest(req)) {
+    res.status(403).json({ error: 'Sign in to load this picture.' });
+    return;
+  }
   const result = await proxySupabaseImage(rawUrl, db.supabaseConfig);
   if (!result.ok || !result.buffer) {
     res.status(400).json({ error: result.error || 'Could not load image.' });
     return;
   }
+  if (/svg/i.test(result.contentType || '')) {
+    res.status(415).json({ error: 'SVG pictures are not supported.' });
+    return;
+  }
   res.setHeader('Content-Type', result.contentType || 'image/jpeg');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'public, max-age=1800');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.send(result.buffer);
@@ -512,7 +585,9 @@ app.get('/api/meta/oauth/url', requireStudioAuth, (_req, res) => {
 
 app.get(['/auth/meta/callback', '/auth/meta/callback/'], async (req, res) => {
   const code = String(req.query.code || '');
-  const errorDesc = String(req.query.error_description || req.query.error || '');
+  const errorDesc = consumeMetaAuthState(String(req.query.state || ''))
+    ? String(req.query.error_description || req.query.error || '')
+    : 'This sign-in link has expired or was not started from the studio. Please connect again';
   const db = loadDatabase();
 
   if (errorDesc || !code) {
@@ -520,10 +595,10 @@ app.get(['/auth/meta/callback', '/auth/meta/callback/'], async (req, res) => {
     saveDatabase(db);
     res.send(`
       <html><body style="font-family:sans-serif;padding:24px;">
-        <p>Meta authorization did not complete: ${errorDesc || 'Missing code'}.</p>
+        <p>Meta authorization did not complete: ${escapeHtml(errorDesc || 'Missing code')}.</p>
         <script>
           if (window.opener) {
-            window.opener.postMessage({ type: 'META_OAUTH_ERROR', error: ${JSON.stringify(errorDesc || 'Missing code')} }, '*');
+            window.opener.postMessage({ type: 'META_OAUTH_ERROR', error: ${scriptJson(errorDesc || 'Missing code')} }, '*');
             window.close();
           }
         </script>
@@ -538,10 +613,10 @@ app.get(['/auth/meta/callback', '/auth/meta/callback/'], async (req, res) => {
     saveDatabase(db);
     res.send(`
       <html><body style="font-family:sans-serif;padding:24px;">
-        <p>Meta connection error: ${exchange.error}</p>
+        <p>Meta connection error: ${escapeHtml(exchange.error)}</p>
         <script>
           if (window.opener) {
-            window.opener.postMessage({ type: 'META_OAUTH_ERROR', error: ${JSON.stringify(exchange.error)} }, '*');
+            window.opener.postMessage({ type: 'META_OAUTH_ERROR', error: ${scriptJson(exchange.error)} }, '*');
             window.close();
           }
         </script>
@@ -2105,6 +2180,8 @@ app.post('/api/posters', requireStudioAuth, async (req: AuthenticatedRequest, re
     };
   }
 
+  for (const key of ['approvalStatus', 'publicationStatus', 'isPublishedAsset', 'versionHash'] as const) delete payload[key];
+  const versionBefore = existing?.versionHash;
   const rawPoster: PosterDesign = existing
     ? {
         ...existing,
@@ -2157,10 +2234,14 @@ app.post('/api/posters', requireStudioAuth, async (req: AuthenticatedRequest, re
       };
 
   const { poster } = runQualityControlAndRepair(rawPoster, db.brandSettings, db.products);
+  if (versionBefore && versionBefore !== poster.versionHash) poster.approvalStatus = 'PENDING';
   if (existing) {
     Object.assign(existing, poster);
   } else {
     db.posters.unshift(poster);
+  }
+  if (payload.renderedPngDataUrl) {
+    await savePosterPicture(poster, payload.renderedPngDataUrl).catch((err) => console.error('Poster picture:', err.message));
   }
 
   if (poster.renderedPngDataUrl && db.supabaseConfig.connectionStatus === 'CONNECTED') {
@@ -2198,6 +2279,21 @@ app.post('/api/posters', requireStudioAuth, async (req: AuthenticatedRequest, re
   res.json({ poster });
 });
 
+/** Stores the finished picture of the version on screen, so that exact picture is what gets published. */
+app.post('/api/posters/:id/picture', requireStudioAuth, async (req: AuthenticatedRequest, res) => {
+  const poster = loadDatabase().posters.find((p) => p.id === req.params.id);
+  if (!poster) {
+    res.status(404).json({ error: 'Poster not found.' });
+    return;
+  }
+  try {
+    await savePosterPicture(poster, String(req.body?.pngDataUrl || ''));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'The picture could not be saved.' });
+  }
+});
+
 app.delete('/api/posters/:id', requireStudioAuth, (req: AuthenticatedRequest, res) => {
   const db = loadDatabase();
   const idx = db.posters.findIndex((p) => p.id === req.params.id);
@@ -2227,9 +2323,6 @@ app.post(
       res.status(404).json({ error: 'Poster not found.' });
       return;
     }
-
-    poster.approvalStatus = 'APPROVED';
-    poster.updatedAt = new Date().toISOString();
 
     // Ensure a campaign record exists & is also exact-hash approved so Publish works directly
     let campaign = poster.campaignId ? db.campaigns.find((c) => c.id === poster.campaignId) : undefined;
@@ -2278,6 +2371,19 @@ app.post(
       db.campaigns.unshift(campaign);
     }
 
+    ensureTrackingLink(db, campaign);
+    const sampleProblem = sampleContactProblem(db, campaign);
+    if (sampleProblem) {
+      res.status(400).json({ error: sampleProblem });
+      return;
+    }
+    if (refreshCampaignPrices(db, campaign)) {
+      Object.assign(poster, runQualityControlAndRepair(poster, db.brandSettings, db.products).poster, { approvalStatus: 'PENDING' });
+      recomputeCampaignHash(db, campaign);
+      saveDatabase(db);
+      res.status(409).json({ error: 'A price changed in your catalogue, so this creative was updated to the new price. Check it and approve again.', code: 'PRICES_UPDATED' });
+      return;
+    }
     const verification = verifyCampaignProducts(db, campaign);
     if (!verification.ok) {
       res.status(400).json({ error: `Approval blocked: ${verification.errors.join(' ')}` });
@@ -2290,6 +2396,8 @@ app.post(
     campaign.approvedBy = req.studioSession!.name;
     campaign.approvedAt = new Date().toISOString();
     campaign.reviewerNotes = 'Approved from studio preview.';
+    poster.approvalStatus = 'APPROVED';
+    poster.updatedAt = new Date().toISOString();
     campaign.updatedAt = new Date().toISOString();
 
     appendAuditLog(
@@ -2427,6 +2535,21 @@ app.post(
       return;
     }
 
+    ensureTrackingLink(db, campaign);
+    const sampleProblem = sampleContactProblem(db, campaign);
+    if (sampleProblem) {
+      res.status(400).json({ error: sampleProblem });
+      return;
+    }
+    if (refreshCampaignPrices(db, campaign)) {
+      const linked = db.posters.find((p) => p.id === campaign.posterId);
+      if (linked) Object.assign(linked, runQualityControlAndRepair(linked, db.brandSettings, db.products).poster, { approvalStatus: 'PENDING' });
+      recomputeCampaignHash(db, campaign);
+      saveDatabase(db);
+      res.status(409).json({ error: 'A price changed in your catalogue, so this creative was updated to the new price. Check it and approve again.', code: 'PRICES_UPDATED' });
+      return;
+    }
+
     // Mandatory product & stock verification before approval
     const verification = verifyCampaignProducts(db, campaign);
     if (!verification.ok) {
@@ -2504,7 +2627,7 @@ app.post(
   }
 );
 
-app.post('/api/campaigns/:id/schedule', requireStudioAuth, (req: AuthenticatedRequest, res) => {
+app.post('/api/campaigns/:id/schedule', requireStudioAuth, requireRole(['owner', 'admin']), (req: AuthenticatedRequest, res) => {
   const db = loadDatabase();
   const campaign = db.campaigns.find((c) => c.id === req.params.id);
   if (!campaign) {
@@ -2517,6 +2640,11 @@ app.post('/api/campaigns/:id/schedule', requireStudioAuth, (req: AuthenticatedRe
   };
   if (!scheduledAtUtc) {
     res.status(400).json({ error: 'scheduledAtUtc is required.' });
+    return;
+  }
+  const scheduledTime = new Date(scheduledAtUtc).getTime();
+  if (Number.isNaN(scheduledTime) || scheduledTime < Date.now() - 60_000) {
+    res.status(400).json({ error: 'Choose a time in the future.' });
     return;
   }
 
@@ -2609,8 +2737,10 @@ const activeRenderJobs = new Map<
 
 app.post('/api/reels', requireStudioAuth, (req: AuthenticatedRequest, res) => {
   const db = loadDatabase();
-  const payload = req.body || {};
+  const payload = { ...(req.body || {}) };
+  for (const key of ['approvedForPublish', 'approvedAt', 'approvedBy', 'renderedVideoUrl', 'videoJobId', 'videoPollingUrl']) delete payload[key];
   const existing = payload.id ? db.reels.find((r) => r.id === payload.id) : undefined;
+  if (existing) existing.approvedForPublish = false;
   const reel = existing
     ? Object.assign(existing, payload, { updatedAt: new Date().toISOString() })
     : {
@@ -2639,6 +2769,10 @@ app.post(
       res.status(404).json({ error: 'Reel project not found.' });
       return;
     }
+    if (!getRenderedReelPath(reel.id)) {
+      res.status(400).json({ error: 'Make the final video before approving it.' });
+      return;
+    }
     reel.approvedForPublish = true;
     reel.approvedBy = req.studioSession!.name;
     reel.approvedAt = new Date().toISOString();
@@ -2663,7 +2797,12 @@ app.post(
         style: reel.resolvedVisualStyle || reel.visualStyle || 'auto',
         format: 'reel',
         productIds: Array.from(new Set(reel.scenes.map((s) => s.productId).filter((x): x is string => Boolean(x)))),
-        productPriceSnapshot: {},
+        productPriceSnapshot: Object.fromEntries(
+          reel.scenes.flatMap((s) => {
+            const p = db.products.find((x) => x.id === s.productId);
+            return p ? [[p.id, p.price]] : [];
+          })
+        ),
         verifiedOffer: '',
         generatedContent: {
           headline: reel.hookLine || reel.title || 'Balaji Provision Store',
@@ -2691,6 +2830,14 @@ app.post(
       reel.campaignId = campId;
       db.campaigns.unshift(createdCampaign);
       campaign = createdCampaign;
+    }
+    ensureTrackingLink(db, campaign);
+    const reelCheck = verifyCampaignProducts(db, campaign);
+    if (!reelCheck.ok) {
+      reel.approvedForPublish = false;
+      saveDatabase(db);
+      res.status(409).json({ error: `Approval blocked: ${reelCheck.errors.join(' ')} Update the reel and render it again.` });
+      return;
     }
 
     const currentHash = recomputeCampaignHash(db, campaign);
@@ -2802,7 +2949,7 @@ app.post('/api/reels/:id/generate-voiceover', requireStudioAuth, rateLimit(20, 6
   res.json({ reel, durationSec: result.durationSec, usage: result.usage });
 });
 
-app.get('/api/reels/:id/voiceover', (req, res) => {
+app.get('/api/reels/:id/voiceover', requireStudioAuth, (req, res) => {
   const wavPath = getReelVoiceoverPath(req.params.id);
   if (!wavPath) {
     res.status(404).json({ error: 'Voice-over audio file has not been generated for this Reel.' });
@@ -3100,45 +3247,6 @@ app.post('/api/reels/:id/render', requireStudioAuth, async (req: AuthenticatedRe
   res.json({ reel });
 });
 
-app.post(
-  '/api/reels/:id/approve',
-  requireStudioAuth,
-  requireRole(['owner', 'admin', 'reviewer']),
-  (req: AuthenticatedRequest, res) => {
-    const db = loadDatabase();
-    const reel = db.reels.find((r) => r.id === req.params.id);
-    if (!reel) {
-      res.status(404).json({ error: 'Reel project not found.' });
-      return;
-    }
-    if (reel.renderStatus !== 'READY' || !reel.renderedVideoUrl) {
-      res.status(400).json({ error: 'Render the final MP4 video before approving for publishing.' });
-      return;
-    }
-    reel.approvedForPublish = true;
-    reel.approvedBy = req.studioSession!.name;
-    reel.approvedAt = new Date().toISOString();
-    reel.updatedAt = new Date().toISOString();
-
-    if (reel.campaignId) {
-      const camp = db.campaigns.find((c) => c.id === reel.campaignId);
-      if (camp) {
-        camp.reelId = reel.id;
-        camp.updatedAt = new Date().toISOString();
-      }
-    }
-
-    appendAuditLog(db, {
-      actor: req.studioSession!.name,
-      role: req.studioSession!.role,
-      action: 'REEL_APPROVED',
-      details: `Approved rendered Reel "${reel.title}" (${reel.resolution}) for publishing.`,
-    });
-    saveDatabase(db);
-    res.json({ reel });
-  }
-);
-
 app.get('/api/reels/:id/video-status', requireStudioAuth, async (req, res) => {
   const db = loadDatabase();
   const reel = db.reels.find((r) => r.id === req.params.id);
@@ -3179,12 +3287,31 @@ app.get('/api/reels/:id/video-status', requireStudioAuth, async (req, res) => {
   });
 });
 
-app.get('/api/reels/:id/download', async (req, res) => {
+// Drafts are private: a reel leaves the studio only when it is approved and uploaded, never through a guessed address.
+/** One moment of the finished film as a small picture, so a list of films loads quickly on any phone. */
+app.get('/api/reels/:id/thumb', requireStudioAuth, async (req, res) => {
+  const film = getRenderedReelPath(req.params.id);
+  if (!film) {
+    res.status(404).json({ error: 'This film has not been made yet.' });
+    return;
+  }
+  const picture = `${film}.thumb.jpg`;
+  if (!fs.existsSync(picture) || fs.statSync(picture).mtimeMs < fs.statSync(film).mtimeMs) {
+    await new Promise<void>((done) => execFile('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '2', '-i', film, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', picture], () => done()));
+  }
+  if (!fs.existsSync(picture)) {
+    res.status(404).json({ error: 'No picture could be taken from this film.' });
+    return;
+  }
+  res.setHeader('Cache-Control', 'private, no-cache');
+  res.sendFile(picture);
+});
+app.get('/api/reels/:id/download', requireStudioAuth, async (req, res) => {
   let filePath = getRenderedReelPath(req.params.id);
   if (!filePath) {
     const db = loadDatabase();
     const reel = db.reels.find((r) => r.id === req.params.id);
-    if (!reel) {
+    if (!reel || !extractSessionFromRequest(req)) {
       res.status(404).json({ error: 'Reel project not found.' });
       return;
     }
@@ -3244,142 +3371,12 @@ app.post(
       return;
     }
 
-    // 1. Verify exact approved version hash
-    const currentHash = recomputeCampaignHash(db, campaign);
-    if (campaign.approvedVersionHash !== currentHash || (campaign.state !== 'APPROVED' && campaign.state !== 'SCHEDULED')) {
-      res.status(403).json({
-        error: 'Publishing blocked: This exact version is not approved. Submit & approve in Approval Center first.',
-      });
-      return;
+    try {
+      const jobs = await publishCampaign(db, campaign, platforms, { name: req.studioSession!.name, role: req.studioSession!.role });
+      res.json({ jobs, campaign });
+    } catch (err) {
+      res.status(err instanceof PublishBlocked ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Publishing failed.' });
     }
-
-    // 2. Re-verify product stock & prices immediately prior to publishing
-    const verification = verifyCampaignProducts(db, campaign);
-    if (!verification.ok) {
-      campaign.state = 'CHANGES_REQUESTED';
-      campaign.approvedVersionHash = undefined;
-      saveDatabase(db);
-      res.status(409).json({
-        error: `Publishing aborted because catalog verification failed: ${verification.errors.join(' ')}`,
-      });
-      return;
-    }
-
-    const targets = platforms && platforms.length > 0 ? platforms : campaign.targetPlatforms;
-    const poster = campaign.posterId ? db.posters.find((p) => p.id === campaign.posterId) : undefined;
-
-    // Upload published asset to public bucket if Supabase connected
-    let publicImageUrl: string | undefined;
-    if (poster?.renderedPngDataUrl && db.supabaseConfig.connectionStatus === 'CONNECTED') {
-      const uploaded = await uploadAssetToSupabaseStorage(
-        db.supabaseConfig,
-        'marketing-published',
-        `${poster.id}-${currentHash}.png`,
-        poster.renderedPngDataUrl
-      );
-      if (uploaded.ok) {
-        publicImageUrl = uploaded.publicUrl;
-        poster.isPublishedAsset = true;
-      }
-    }
-
-    const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
-    const trackingUrl = `${baseUrl}/go/${campaign.trackingSlug}`;
-    const fullCaption = `${campaign.generatedContent.headline}\n\n${campaign.generatedContent.caption}\n\n${campaign.generatedContent.callToAction}\nOrder: ${trackingUrl}\n\n${campaign.generatedContent.hashtags.join(' ')}`;
-
-    const results: PublishingJob[] = [];
-
-    for (const platform of targets) {
-      const idempotencyKey = `${campaign.id}:${platform}:${currentHash}`;
-      const existingPublished = db.publishingJobs.find(
-        (j) => j.idempotencyKey === idempotencyKey && j.status === 'PUBLISHED'
-      );
-      if (existingPublished) {
-        results.push(existingPublished);
-        continue;
-      }
-
-      const job: PublishingJob = {
-        id: `pub-${crypto.randomUUID().slice(0, 8)}`,
-        idempotencyKey,
-        campaignId: campaign.id,
-        posterId: poster?.id,
-        platform,
-        status: 'PUBLISHING',
-        attempts: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      if (platform === 'facebook' || platform === 'instagram') {
-        const metaRes = await publishToMetaPlatform({
-          platform,
-          metaState: db.metaIntegration,
-          caption: fullCaption,
-          publicImageUrl,
-          linkUrl: trackingUrl,
-        });
-
-        if (metaRes.ok) {
-          job.status = 'PUBLISHED';
-          job.platformPostId = metaRes.platformPostId;
-          job.permalink = metaRes.permalink;
-        } else if (metaRes.errorCategory === 'NOT_CONNECTED') {
-          job.status = 'MANUAL_EXPORT';
-          job.errorCategory = 'NOT_CONNECTED';
-          job.lastError = metaRes.error;
-        } else {
-          job.status = 'FAILED';
-          job.errorCategory = metaRes.errorCategory || 'PERMANENT';
-          job.lastError = metaRes.error;
-        }
-      } else {
-        // WhatsApp Status / Google Business / Download-only: honest manual export kit (never fake auto-publish)
-        job.status = 'MANUAL_EXPORT';
-        job.errorCategory = 'NOT_CONNECTED';
-        job.lastError =
-          platform === 'whatsapp'
-            ? 'WhatsApp Status requires manual upload on owner phone (unofficial status automation disabled by policy).'
-            : 'Use the downloaded PNG & copy kit for manual posting.';
-      }
-
-      job.updatedAt = new Date().toISOString();
-      db.publishingJobs.unshift(job);
-      results.push(job);
-    }
-
-    const anyRealPublished = results.some((r) => r.status === 'PUBLISHED');
-    const anyFailed = results.some((r) => r.status === 'FAILED');
-    if (anyRealPublished && !anyFailed) {
-      campaign.state = 'PUBLISHED';
-    } else if (anyFailed) {
-      campaign.state = 'FAILED';
-    }
-    campaign.updatedAt = new Date().toISOString();
-
-    if (poster) {
-      poster.approvalStatus = 'APPROVED';
-      poster.publicationStatus = anyRealPublished ? 'PUBLISHED' : anyFailed ? 'FAILED' : poster.publicationStatus || 'NOT_PUBLISHED';
-      poster.supabasePublicUrl = publicImageUrl || poster.supabasePublicUrl;
-      poster.updatedAt = new Date().toISOString();
-      if (db.supabaseConfig.connectionStatus === 'CONNECTED') {
-        void saveCreativeToSupabase(db.supabaseConfig, poster);
-      }
-    }
-
-    appendAuditLog(
-      db,
-      {
-        actor: req.studioSession!.name,
-        role: req.studioSession!.role,
-        action: 'PUBLISH_ATTEMPTED',
-        details: results.map((r) => `${r.platform}: ${r.status}${r.platformPostId ? ` (${r.platformPostId})` : ''}`).join(' | '),
-        versionHash: currentHash,
-      },
-      campaign
-    );
-    saveDatabase(db);
-    res.json({ jobs: results, campaign });
   }
 );
 
@@ -3497,6 +3494,7 @@ app.post('/api/webhooks/n8n/:workflow', (req, res) => {
 
 // 14. WhatsApp Opt-In Contacts
 app.post('/api/whatsapp/contacts', requireStudioAuth, (req: AuthenticatedRequest, res) => {
+  const phoneE164 = normalisePhone(String(req.body?.phoneMasked || '')) || undefined;
   const { name, phoneMasked, area, optedIn, consentSource } = (req.body || {}) as {
     name?: string;
     phoneMasked?: string;
@@ -3512,7 +3510,8 @@ app.post('/api/whatsapp/contacts', requireStudioAuth, (req: AuthenticatedRequest
   const contact = {
     id: `wa-${crypto.randomUUID().slice(0, 8)}`,
     name,
-    phoneMasked,
+    phoneMasked: phoneE164 ? maskPhone(phoneE164) : phoneMasked,
+    phoneE164,
     area: area || db.brandSettings.serviceableAreas[0] || 'Local',
     optedIn: Boolean(optedIn),
     consentSource: consentSource || 'In-Store / App Opt-In',
@@ -3520,7 +3519,7 @@ app.post('/api/whatsapp/contacts', requireStudioAuth, (req: AuthenticatedRequest
   };
   db.whatsappContacts.unshift(contact);
   saveDatabase(db);
-  res.json({ contact });
+  res.json({ contact: { ...contact, phoneE164: undefined } });
 });
 
 // 15. Serve Supabase SQL Migration Files (001 base & 002 universal upgrade)
@@ -3560,7 +3559,7 @@ app.get('/api/assets/walkthrough-manifest', (_req, res) => {
   });
 });
 
-app.post('/api/assets/walkthrough-generate', async (req, res) => {
+app.post('/api/assets/walkthrough-generate', requireStudioAuth, async (req, res) => {
   try {
     const force = Boolean((req.body || {})?.force);
     const manifest = await generateCompleteWalkthroughVideo(force);
@@ -3611,11 +3610,17 @@ app.get('/api/assets/walkthrough-guide.mp4', (req, res) => {
   fs.createReadStream(WALKTHROUGH_MP4_PATH).pipe(res);
 });
 
+app.use('/api', kitRoutes);
+
 // Start Server with Vite Middleware in Dev / Static Dist in Production
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        // Business data and server code must never be served as static files.
+        fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.studio-data/**', '**/server/**', '**/server.ts'] },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -3627,8 +3632,33 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Balaji AI Marketing Studio running on http://0.0.0.0:${PORT}`);
+  recoverKits(loadDatabase());
+  let ticking = false;
+  setInterval(async () => {
+    // A slow upload must not start a second round on top of itself.
+    if (ticking) return;
+    ticking = true;
+    try {
+      await publishDueKits();
+      await publishDueCampaigns();
+      await runWeeklyAutopilot();
+    } catch (err) {
+      console.error('Scheduler:', err);
+    } finally {
+      ticking = false;
+    }
+  }, 30_000);
+
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Balaji AI Marketing Studio running on http://localhost:${PORT}`);
+    if (!isOwnerPasswordSet()) {
+      console.log(`No owner password yet. Open the studio to create one (setup code from another device: ${setupCode}).`);
+    }
+  });
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code !== 'EADDRINUSE') throw err;
+    console.error(`Port ${PORT} is already used by another program. Set a different one in the .env file, for example PORT=3100.`);
+    process.exit(1);
   });
 }
 

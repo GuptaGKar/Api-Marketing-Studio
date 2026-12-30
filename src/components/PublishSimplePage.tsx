@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { toPng } from 'html-to-image';
 import {
   AlertTriangle,
   Calendar,
@@ -15,8 +16,8 @@ import {
 import { apiFetch } from '../lib/api';
 import type { CampaignRecord, PlatformId, PosterDesign, ReelProject, StudioStatePayload } from '../types/studio';
 import { ContentCalendarPage } from './GalleryCalendarPages';
+import { PosterThumb, ReelThumb } from './CreationThumb';
 import { PosterCanvas } from './PosterCanvas';
-import { ReelMotionPreview } from './ReelMotionPreview';
 
 type PublishTab = 'workflow' | 'calendar' | 'history';
 type SimplePublishStatus = 'Draft' | 'Needs Approval' | 'Approved' | 'Scheduled' | 'Published' | 'Failed';
@@ -144,10 +145,19 @@ export function PublishSimplePage({
   const [ctaDraft, setCtaDraft] = useState<string>('');
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now');
   const [scheduleDatetimeLocal, setScheduleDatetimeLocal] = useState<string>(() => {
-    const d = new Date(Date.now() + 2 * 3600 * 1000);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    // Shown and read as Indian time, whatever this computer is set to.
+    return new Date(Date.now() + 7.5 * 3600 * 1000).toISOString().slice(0, 16);
   });
   const [busy, setBusy] = useState(false);
+  const captureRef = useRef<HTMLDivElement>(null);
+
+  /** Saves the poster exactly as shown, so the published picture is the approved one. */
+  const savePicture = async (poster: PosterDesign) => {
+    if (!captureRef.current) throw new Error('The poster is not on screen yet. Please try again.');
+    await document.fonts.ready;
+    const pngDataUrl = await toPng(captureRef.current, { pixelRatio: 2, backgroundColor: poster.backgroundColor || '#ffffff' });
+    await apiFetch(`/api/posters/${poster.id}/picture`, { method: 'POST', body: JSON.stringify({ pngDataUrl }) });
+  };
 
   const selectCandidate = (cand: PublishCandidate) => {
     setSelectedKey(cand.key);
@@ -169,6 +179,7 @@ export function PublishSimplePage({
     setBusy(true);
     try {
       let campaignId = selected.campaignId;
+      if (selected.poster && !selected.reelId) await savePicture(selected.poster);
       if (selected.kind === 'campaign' && campaignId) {
         // Persist edited caption/cta first if changed
         if (
@@ -229,7 +240,7 @@ export function PublishSimplePage({
       }
 
       if (publishMode === 'schedule') {
-        const iso = new Date(scheduleDatetimeLocal).toISOString();
+        const iso = new Date(`${scheduleDatetimeLocal}:00+05:30`).toISOString();
         await apiFetch(`/api/campaigns/${targetCampaignId}/schedule`, {
           method: 'POST',
           body: JSON.stringify({
@@ -267,9 +278,16 @@ export function PublishSimplePage({
 
   return (
     <div className="space-y-6">
+      {selected?.poster && (
+        <div aria-hidden className="pointer-events-none fixed top-0 -left-[2000px]">
+          <div ref={captureRef} style={{ width: 540 }}>
+            <PosterCanvas poster={selected.poster} brandSettings={state.brandSettings} />
+          </div>
+        </div>
+      )}
       {/* Sub-navigation inside Publish */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="studio-card no-scrollbar flex max-w-full overflow-x-auto p-1">
           {[
             { id: 'workflow' as const, label: 'Publish & Schedule', icon: Send },
             { id: 'calendar' as const, label: 'Content Calendar', icon: Calendar },
@@ -282,9 +300,9 @@ export function PublishSimplePage({
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors ${
                   active
-                    ? 'bg-[#F97316] text-white'
+                    ? 'bg-[#EA580C] text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
@@ -296,7 +314,7 @@ export function PublishSimplePage({
         </div>
 
         {/* Meta Account Status Strip */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-[13px]">
           {state.metaIntegration.connected ? (
             <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-4 w-4" />
@@ -327,15 +345,15 @@ export function PublishSimplePage({
       )}
 
       {tab === 'history' && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="studio-card p-5">
           <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
             Recent Publishing Activity
           </h3>
           {state.publishingJobs.length === 0 ? (
-            <p className="mt-4 text-xs text-slate-500">No publishing jobs submitted yet.</p>
+            <p className="mt-4 text-[13px] text-slate-500">No publishing jobs submitted yet.</p>
           ) : (
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 dark:border-white/10">
                     <th className="py-2 pr-4 font-semibold">Platform</th>
@@ -369,19 +387,19 @@ export function PublishSimplePage({
       )}
 
       {tab === 'workflow' && (
-        <div data-tour-id="tour-publish-workflow" className="grid gap-6 lg:grid-cols-12">
+        <div data-tour-id="tour-publish-workflow" className="grid gap-6 lg:grid-cols-12 [&>*]:min-w-0">
           {/* Step 1: Select Creative */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 dark:border-white/10 dark:bg-[#15171C]">
+          <div className="space-y-3 studio-card p-5 lg:col-span-5">
             <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
               1. Select an ad to publish
             </h2>
             {candidates.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">
+              <div className="py-8 text-center text-[13px] text-slate-500">
                 <p>No creations ready yet.</p>
                 <button
                   type="button"
                   onClick={onGoToCreate}
-                  className="mt-3 rounded-lg bg-[#F97316] px-4 py-2 font-semibold text-white"
+                  className="mt-3 rounded-lg bg-[#EA580C] px-4 py-2 font-semibold text-white"
                 >
                   Create First Ad
                 </button>
@@ -402,15 +420,15 @@ export function PublishSimplePage({
                       }`}
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                        <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">
                           {cand.title}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
+                        <p className="mt-0.5 text-[13px] text-slate-500">
                           {cand.kind === 'reel' ? 'Video Reel' : 'Image Ad'} · {cand.status}
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 text-[11px] font-bold ${
+                        className={`shrink-0 text-[13px] font-bold ${
                           cand.status === 'Published'
                             ? 'text-emerald-600'
                             : cand.status === 'Approved' || cand.status === 'Scheduled'
@@ -430,32 +448,18 @@ export function PublishSimplePage({
           </div>
 
           {/* Steps 2–5: Channel, Caption/CTA, Approve & Publish/Schedule */}
-          <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-7 dark:border-white/10 dark:bg-[#15171C]">
+          <div className="space-y-5 studio-card p-5 sm:p-6 lg:col-span-7">
             {selected ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/10">
                   <div className="flex items-center gap-3">
-                    {selected.poster && (
-                      <div className="w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10">
-                        <PosterCanvas poster={selected.poster} brandSettings={state.brandSettings} />
-                      </div>
-                    )}
-                    {!selected.poster && selected.reel && (
-                      <div className="w-14 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10">
-                        <ReelMotionPreview
-                          reel={selected.reel}
-                          brand={state.brandSettings}
-                          products={state.products}
-                          activeSceneIdx={0}
-                          isPlaying={false}
-                        />
-                      </div>
-                    )}
+                    {selected.poster ? <PosterThumb poster={selected.poster} brand={state.brandSettings} height={96} />
+                      : selected.reel ? <ReelThumb reel={selected.reel} brand={state.brandSettings} products={state.products} height={110} /> : null}
                     <div>
                       <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                         {selected.title}
                       </h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[13px] text-slate-500">
                         State: <strong className="text-slate-800 dark:text-slate-200">{selected.status}</strong>
                         {selected.versionHash ? ` · Version ${selected.versionHash.slice(0, 8)}` : ''}
                       </p>
@@ -468,7 +472,7 @@ export function PublishSimplePage({
                       disabled={busy}
                       onClick={handleApproveSelected}
                       data-tour-id="tour-approve-btn"
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-[13px] font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
                     >
                       <ShieldCheck className="h-4 w-4 text-[#F97316]" />
                       Approve Exact Version
@@ -478,7 +482,7 @@ export function PublishSimplePage({
 
                 {/* 2. Channel Picker */}
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <p className="text-[13px] font-bold text-slate-700 dark:text-slate-300">
                     2. Select Instagram or Facebook
                   </p>
                   <div className="grid grid-cols-2 gap-3">
@@ -489,7 +493,7 @@ export function PublishSimplePage({
                           key={ch}
                           type="button"
                           onClick={() => toggleChannel(ch)}
-                          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-semibold capitalize transition-colors ${
+                          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-[13px] font-semibold capitalize transition-colors ${
                             picked
                               ? 'border-[#F97316] bg-orange-50/70 text-[#EA580C] dark:bg-orange-500/15 dark:text-orange-300'
                               : 'border-slate-200 text-slate-600 dark:border-white/15 dark:text-slate-300'
@@ -508,7 +512,7 @@ export function PublishSimplePage({
 
                 {/* 3. Caption & CTA Review */}
                 <div className="space-y-3">
-                  <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <p className="text-[13px] font-bold text-slate-700 dark:text-slate-300">
                     3. Review caption & call-to-action
                   </p>
                   <textarea
@@ -528,14 +532,14 @@ export function PublishSimplePage({
 
                 {/* 4. Publish Now vs Schedule */}
                 <div className="space-y-3">
-                  <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <p className="text-[13px] font-bold text-slate-700 dark:text-slate-300">
                     4. Choose timing
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => setPublishMode('now')}
-                      className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold ${
+                      className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[13px] font-semibold ${
                         publishMode === 'now'
                           ? 'border-[#F97316] bg-orange-50/70 text-[#EA580C] dark:bg-orange-500/15'
                           : 'border-slate-200 text-slate-600 dark:border-white/15 dark:text-slate-300'
@@ -547,7 +551,7 @@ export function PublishSimplePage({
                     <button
                       type="button"
                       onClick={() => setPublishMode('schedule')}
-                      className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold ${
+                      className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[13px] font-semibold ${
                         publishMode === 'schedule'
                           ? 'border-[#F97316] bg-orange-50/70 text-[#EA580C] dark:bg-orange-500/15'
                           : 'border-slate-200 text-slate-600 dark:border-white/15 dark:text-slate-300'
@@ -563,20 +567,20 @@ export function PublishSimplePage({
                       type="datetime-local"
                       value={scheduleDatetimeLocal}
                       onChange={(e) => setScheduleDatetimeLocal(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 font-mono text-xs dark:border-white/15 dark:bg-[#101114]"
+                      className="h-10 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 font-mono text-[13px] dark:border-white/15 dark:bg-[#101114]"
                     />
                   )}
                 </div>
 
                 {/* Notice when approval missing or Meta disconnected */}
                 {!selected.exactApproved && (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                  <p className="text-[13px] text-amber-700 dark:text-amber-300">
                     Owner approval is required before publishing or scheduling. Click <strong>Approve Exact Version</strong> above first.
                   </p>
                 )}
 
                 {!state.metaIntegration.connected && publishMode === 'now' && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
                     Instagram / Facebook account is not connected yet. Publishing live requires Meta OAuth permissions —{' '}
                     <button type="button" onClick={onGoToIntegrations} className="font-bold underline">
                       Connect in Settings → Integrations
@@ -585,7 +589,7 @@ export function PublishSimplePage({
                   </div>
                 )}
 
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Paid Meta boost / ad spend campaigns remain disabled unless configured separately.
                 </p>
 
@@ -595,7 +599,7 @@ export function PublishSimplePage({
                     data-tour-id="tour-confirm-publish-btn"
                     disabled={busy || !selected.exactApproved}
                     onClick={handleConfirmPublishing}
-                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F97316] px-6 text-xs font-bold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#EA580C] px-6 text-[13px] font-bold text-white shadow-sm hover:bg-[#C2410C] disabled:opacity-50"
                   >
                     {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     {publishMode === 'schedule' ? 'Confirm Schedule' : 'Confirm Publishing'}
@@ -603,7 +607,7 @@ export function PublishSimplePage({
                 </div>
               </>
             ) : (
-              <p className="py-12 text-center text-xs text-slate-500">Select a creative on the left to continue.</p>
+              <p className="py-12 text-center text-[13px] text-slate-500">Select a creative on the left to continue.</p>
             )}
           </div>
         </div>

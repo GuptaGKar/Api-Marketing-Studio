@@ -3,7 +3,6 @@ import {
   getCostDashboardMetrics,
   generateAdImageUnified,
   isGeminiApiKeyConfigured,
-  isOpenRouterConfigured,
 } from './aiProviders.ts';
 import {
   ART_DIRECTIONS,
@@ -22,10 +21,9 @@ import {
   generateRichVideoDirectorPlanWithGemini,
 } from './geminiService.ts';
 import { getAiModelRegistry } from './modelRegistry.ts';
-import { classifyModelFailureAndSuggestAlternative, selectModelsForRequest } from './modelRouter.ts';
+import { selectModelsForRequest } from './modelRouter.ts';
 import {
   fetchOpenRouterVideoModels,
-  generateOpenRouterFreeText,
   submitOpenRouterVideoJob,
 } from './openrouterProvider.ts';
 import { auditGeneratedPoster, auditGeneratedReel } from './postGenAuditor.ts';
@@ -36,6 +34,8 @@ import { renderReelToMp4 } from './reelRenderer.ts';
 import { appendAuditLog, recomputeCampaignHash } from './store.ts';
 import { saveCreativeToSupabase } from './supabaseConnector.ts';
 import { checkBudgetAndLimits } from './geminiService.ts';
+import { listVaayaPictures, vaayaPicture } from './vaaya.ts';
+import { choiceForTask, findModel, pricedFor, type CatalogModel } from './modelCatalog.ts';
 import type {
   CampaignRecord,
   CreativeArtStyleId,
@@ -58,6 +58,19 @@ import type {
 
 // Temporary in-memory plan store (regenerable at will, also round-tripped from UI)
 const recentPlans = new Map<string, CreativeDirectorPlan>();
+
+/** Vaaya's pictures come over its own connection. All others use the studio's shared picture maker. */
+async function makeAdPicture(
+  db: StudioDatabase, params: Omit<Parameters<typeof generateAdImageUnified>[1], 'provider'> & { provider?: Parameters<typeof generateAdImageUnified>[1]['provider'] | 'vaaya' | 'none' }
+): Promise<Omit<Awaited<ReturnType<typeof generateAdImageUnified>>, 'providerUsed'> & { providerUsed?: 'openrouter' | 'qwen' | 'gemini' }> {
+  if (params.provider !== 'vaaya') return generateAdImageUnified(db, params as Parameters<typeof generateAdImageUnified>[1]);
+  const model = listVaayaPictures().find((m) => m.model === params.model);
+  if (!model) throw new Error('That picture model is no longer offered. Pick another.');
+  const guard = checkBudgetAndLimits(db, { estimatedAdCostInr: model.unitInr!, estimatedSceneCostInr: model.unitInr!, isPaidRequest: true });
+  if (!guard.allowed) throw new Error(guard.reason || 'Spending limit reached.');
+  const res = await vaayaPicture(db, model, params.prompt, params.aspectRatio, (params.referenceImageUrls || []).filter((u) => /^(https:|data:image)/.test(u)));
+  return { ...res, modelUsed: model.model, cacheHit: false };
+}
 
 export function getRecentPlan(planId: string): CreativeDirectorPlan | undefined {
   return recentPlans.get(planId);
@@ -153,6 +166,8 @@ export async function resolveTierModelsAndCost(
     videoAspectRatio?: string;
     videoGenerateAudio?: boolean;
     hasReferenceImage?: boolean;
+    /** The picture model the owner picked for posters. Without it the quality mode decides. */
+    picture?: CatalogModel;
   }
 ): Promise<{
   modelSelection: CreativeDirectorPlan['modelSelection'];
@@ -183,6 +198,13 @@ export async function resolveTierModelsAndCost(
     hasReferenceImage: params.hasReferenceImage,
     videoCatalog: orVideoCatalog.models,
   });
+
+  if (params.picture && !isRealisticReel && params.tier !== 'economy') {
+    const p = params.picture;
+    Object.assign(decision, p.connected
+      ? { imageProvider: p.provider, imageModel: p.model, imageModelFree: p.unitInr === 0, perImageCostInr: p.unitInr ?? 0, imagePricingVerified: p.unitInr !== null, realisticBlockedReason: undefined, selectionReason: `${p.name}, picked by you (${p.price}).` }
+      : { imageProvider: 'none', imageModel: 'none', perImageCostInr: 0, selectionReason: `${p.name} needs its key first.` });
+  }
 
   const planningCostInr = decision.textModelFree
     ? 0
@@ -350,6 +372,7 @@ export async function planAndEstimateCreativeDirector(
   ).trim();
 
   const language = detectLanguageFromIdea(campaignIdea, input.language);
+  const writer = await findModel(db, 'script', choiceForTask(db, 'poster')).catch(() => undefined);
   const objective = inferObjectiveFromIdea(campaignIdea, format);
   const { posterSize, posterFormatType } = resolvePosterGeometry(format);
   const matchedProducts = matchRelevantProducts(db, campaignIdea, input.productIds);
@@ -374,7 +397,14 @@ export async function planAndEstimateCreativeDirector(
     videoAspectRatio: input.videoAspectRatio,
     videoGenerateAudio: input.videoGenerateAudio,
     hasReferenceImage: hasRefImages,
+    picture: db.modelsByTask?.['poster-picture'] ? await findModel(db, 'image', db.modelsByTask['poster-picture']) : undefined,
   });
+
+  if (writer) {
+    Object.assign(modelSelection, { textModel: writer.name, textModelFree: writer.unitInr === 0 });
+    // A poster needs far fewer words than a film script.
+    costEstimate.planningCostInr = Number((format === 'reel' ? writer.unitInr || 0 : pricedFor(writer, 'poster').unitInr || 0).toFixed(2));
+  }
 
   const promptPair = buildImagePromptForStyle({
     styleId: selectedStyleId,
@@ -444,48 +474,13 @@ export async function planAndEstimateCreativeDirector(
     scenes = rich.scenes;
     if (rich.modelUsed && rich.modelUsed !== 'grounded-local-director') {
       modelSelection.textModel = rich.modelUsed;
+    } else {
+      modelSelection.textModel = 'Plain words, without AI';
+      costEstimate.pricingNote += ' The words were not written by AI, because the chosen writer did not answer. Try again, or pick another one.';
     }
   } else {
-    // Route copy planning through genuine free OpenRouter text model first when selected
-    let openRouterCopyLoaded = false;
-    if (modelSelection.textProvider === 'openrouter' && isOpenRouterConfigured()) {
-      try {
-        const productFactList =
-          matchedProducts.length > 0
-            ? matchedProducts.map((p) => `${p.name} (₹${p.price}/${p.unit})`).join(', ')
-            : 'everyday grocery staples & fresh fruits/vegetables';
-        const orText = await generateOpenRouterFreeText(db, {
-          modelId: modelSelection.textModel,
-          jsonMode: true,
-          systemPrompt: `You are an expert Indian kirana ad copywriter for "${db.brandSettings.storeName}". Return ONLY valid JSON with keys: "headline", "bodyText", "ctaText", "backgroundPrompt". Never invent unverified discounts or delivery minutes.`,
-          prompt: `Language: ${language}. Design Style: ${styleSpec.name}. Idea: ${campaignIdea}. Authentic products: ${productFactList}. Keep headline <= 9 words, bodyText <= 18 words, ctaText <= 4 words.`,
-        });
-        const parsed = JSON.parse(orText.text) as {
-          headline?: string;
-          bodyText?: string;
-          ctaText?: string;
-          backgroundPrompt?: string;
-        };
-        if (parsed.headline) headline = parsed.headline;
-        if (parsed.bodyText) bodyCopy = parsed.bodyText;
-        if (parsed.ctaText) ctaText = parsed.ctaText;
-        if (parsed.backgroundPrompt) {
-          imagePrompt = `${parsed.backgroundPrompt}. ${styleSpec.imagePromptDirectives}`;
-        }
-        modelSelection.textModel = orText.modelUsed;
-        caption = `${headline}\n\n${bodyCopy}\n\n${ctaText}`;
-        openRouterCopyLoaded = true;
-      } catch (err) {
-        // Free failover ONLY -> never auto-spend paid credits on error
-        const reg = await getAiModelRegistry(db);
-        const failInfo = classifyModelFailureAndSuggestAlternative(reg, modelSelection.textModel, err);
-        if (failInfo.freeAlternatives.length > 0) {
-          modelSelection.selectionReason += ` (${failInfo.category}: switched automatically to free fallback without spending credits.)`;
-        }
-      }
-    }
-
-    if (!openRouterCopyLoaded) {
+    // The words come from the writer the owner picked for posters.
+    {
       try {
         const aiCopy = await generatePosterCopyWithCreativeDirector(db, {
           brief: campaignIdea,
@@ -503,8 +498,10 @@ export async function planAndEstimateCreativeDirector(
         }
         if (aiCopy.modelUsed) modelSelection.textModel = aiCopy.modelUsed;
         caption = `${headline}\n\n${bodyCopy}\n\n${ctaText}`;
-      } catch {
-        // Uses local grounded creative copy cleanly at ₹0 cost
+      } catch (err) {
+        // The plain local words still make a correct poster, but the owner is told why they are plain.
+        modelSelection.textModel = 'Plain words, without AI';
+        costEstimate.pricingNote += ` The words were not written by AI: ${err instanceof Error ? err.message : 'the model did not answer.'}`;
       }
     }
   }
@@ -937,7 +934,7 @@ export async function executeCreativeDirectorPlan(
         const sp = planScenes[i];
         const aspectRatio: '9:16' = '9:16';
         try {
-          const imgRes = await generateAdImageUnified(db, {
+          const imgRes = await makeAdPicture(db, {
             prompt: sp?.visualPrompt || plan.imagePrompt,
             negativePrompt: plan.negativePrompt,
             aspectRatio,
@@ -1070,7 +1067,7 @@ export async function executeCreativeDirectorPlan(
             ? '16:9'
             : '1:1';
     try {
-      const bg = await generateAdImageUnified(db, {
+      const bg = await makeAdPicture(db, {
         prompt: plan.imagePrompt,
         negativePrompt: plan.negativePrompt,
         aspectRatio,

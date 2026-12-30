@@ -225,7 +225,7 @@ export function DirectorReviewPanel({
               : `₹${review.estimatedCostInr.toFixed(2)}`}{' '}
             · Actual ₹{review.actualCostInr.toFixed(2)}
           </p>
-          <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+          <p className="font-mono text-xs text-slate-500 tabular-nums">
             Est. correction: ₹{review.estimatedCorrectionCostInr.toFixed(2)}
           </p>
         </div>
@@ -233,7 +233,7 @@ export function DirectorReviewPanel({
 
       {/* Verified Checks vs Unverified Checks (Strict Honesty!) */}
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs dark:border-white/10 dark:bg-[#15171C]">
+        <div className="space-y-1.5 studio-card p-3.5 text-xs">
           <p className="font-bold tracking-wide text-slate-500 uppercase">Verified Quality Checks</p>
           {verifiedChecks.map((chk, idx) => (
             <div key={idx} className="flex items-start gap-2 pt-1">
@@ -250,7 +250,7 @@ export function DirectorReviewPanel({
           ))}
         </div>
 
-        <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs dark:border-white/10 dark:bg-[#15171C]">
+        <div className="space-y-1.5 studio-card p-3.5 text-xs">
           <p className="font-bold tracking-wide text-slate-500 uppercase">
             Requires Owner Review (Not Auto-Verified)
           </p>
@@ -264,7 +264,7 @@ export function DirectorReviewPanel({
             </div>
           ))}
           {review.reusableSuggestions.length > 0 && (
-            <p className="border-t border-slate-100 pt-2 text-[11px] text-emerald-700 dark:border-white/5 dark:text-emerald-400">
+            <p className="border-t border-slate-100 pt-2 text-xs text-emerald-700 dark:border-white/5 dark:text-emerald-400">
               {review.reusableSuggestions[0]}
             </p>
           )}
@@ -280,7 +280,7 @@ export function DirectorReviewPanel({
               <span>
                 • {iss.description} <em>({iss.suggestedAction})</em>
               </span>
-              <span className="font-mono text-[11px] font-semibold">
+              <span className="font-mono text-xs font-semibold">
                 {iss.fixType === 'local' ? '₹0 Local Fix' : `~₹${iss.estimatedCostInr.toFixed(2)} AI`}
               </span>
             </div>
@@ -328,7 +328,7 @@ export function DirectorReviewPanel({
           label="Speak Edit"
         />
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span>Quick:</span>
           {QUICK_COMMANDS.map((cmd) => (
             <button
@@ -344,7 +344,7 @@ export function DirectorReviewPanel({
         </div>
 
         {history.length > 0 && (
-          <div className="max-h-24 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] dark:border-white/10 dark:bg-[#15171C]">
+          <div className="max-h-24 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-white/10 dark:bg-[#15171C]">
             {history.slice(-4).map((m) => (
               <p key={m.id} className={m.role === 'director' ? 'text-slate-700 dark:text-slate-300' : 'font-semibold text-[#F97316]'}>
                 {m.role === 'owner' ? 'Owner: ' : 'Director: '}
@@ -393,7 +393,7 @@ export function DirectorReviewPanel({
             type="button"
             disabled={busy}
             onClick={() => void onAcceptCreative()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-4 text-xs font-bold text-white hover:bg-[#C2410C] disabled:opacity-50"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             Accept Creative
@@ -509,7 +509,7 @@ export function DirectorReviewPanel({
               type="button"
               disabled={busy || !regenConsent}
               onClick={() => void onRequestSingleSceneRegen(selectedSceneIdx)}
-              className="rounded-lg bg-[#F97316] px-4 py-2 font-bold text-white hover:bg-orange-600 disabled:opacity-50"
+              className="rounded-lg bg-[#EA580C] px-4 py-2 font-bold text-white hover:bg-[#C2410C] disabled:opacity-50"
             >
               Regenerate Only Scene {selectedSceneIdx + 1}
             </button>
@@ -519,7 +519,7 @@ export function DirectorReviewPanel({
 
       {/* Advanced Technical Diagnostics (Hidden by Default) */}
       {showAdvanced && (
-        <div className="space-y-1 rounded-xl border border-slate-200 bg-white p-3 font-mono text-[11px] text-slate-600 dark:border-white/10 dark:bg-[#15171C] dark:text-slate-400">
+        <div className="space-y-1 studio-card p-3 font-mono text-xs text-slate-600 dark:text-slate-400">
           <p>Models: {review.modelUsedSummary}</p>
           <p>
             Verified Dimensions: {review.dimensionsVerified || 'unknown'} · Duration:{' '}

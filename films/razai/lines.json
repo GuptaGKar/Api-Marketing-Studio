@@ -1,0 +1,10 @@
+[
+  {"id":"dadi1","who":"dadi","voiceId":"kokoro:hf_beta:senior","speed":0.98,"spoken":"चाय तैयार। बिस्कुट, ख़त्म।","caption":"Chai taiyaar. Biscuit... KHATAM."},
+  {"id":"meera1","who":"meera","voiceId":"kokoro:hf_alpha","speed":1.05,"spoken":"इतनी ठंड में, बाहर कौन जाएगा?","caption":"Itni thand mein bahar kaun jaayega?"},
+  {"id":"chintu1","who":"chintu","voiceId":"kokoro:hf_beta:child","speed":1.08,"spoken":"मैं नहीं! बालाजी ऐप जाएगा!","caption":"Main nahi! Balaji app jaayega!"},
+  {"id":"rohan1","who":"rohan","voiceId":"kokoro:hm_psi","speed":0.95,"spoken":"ब, ब, बिस्कुट आ रहे हैं!","caption":"B-b-biscuit aa rahe hain!"},
+  {"id":"rohan2","who":"rohan","voiceId":"kokoro:hm_psi","speed":1.05,"spoken":"लीजिए, आपके बिस्कुट!","caption":"Lijiye, aapke biscuit!"},
+  {"id":"dadi2","who":"dadi","voiceId":"kokoro:hf_beta:senior","speed":1.0,"spoken":"बेटा, एक कप चाय?","caption":"Beta, ek cup chai?"},
+  {"id":"rohan3","who":"rohan","voiceId":"kokoro:hm_psi","speed":1.0,"spoken":"अब मैं भी बाहर नहीं जाऊँगा!","caption":"Ab main bhi bahar NAHI jaaunga!"},
+  {"id":"bhaiya1","who":"bhaiya","voiceId":"kokoro:hm_omega","speed":1.0,"spoken":"रोहन? अरे, रोहन कहाँ गया?","caption":"Rohan? Arre, Rohan kahan gaya?"}
+]

@@ -1,0 +1,12 @@
+[
+  {"id":"chintu1","who":"chintu","voiceId":"kokoro:hf_beta:child","speed":1.12,"spoken":"मम्मी! पाँच मेहमान आ गए!","caption":"Mummy! Paanch mehmaan aa gaye!"},
+  {"id":"meera1","who":"meera","voiceId":"kokoro:hf_alpha","speed":1.08,"spoken":"हे भगवान! और आटे का डब्बा, खाली!","caption":"He bhagwan! Aur atte ka dabba... khaali!"},
+  {"id":"dadi1","who":"dadi","voiceId":"kokoro:hf_beta:senior","speed":0.98,"spoken":"रोटियाँ चाहिए पचास। आटा है, ज़ीरो।","caption":"Rotiyan chahiye pachaas. Atta hai... ZERO."},
+  {"id":"meera2","who":"meera","voiceId":"kokoro:hf_alpha","speed":1.12,"spoken":"रुको! बालाजी ऐप है ना!","caption":"Ruko! Balaji app hai na!"},
+  {"id":"bhaiya1","who":"bhaiya","voiceId":"kokoro:hm_omega","speed":1.12,"spoken":"दस किलो आटा! मीरा दीदी के घर!","caption":"10 kilo atta! Meera Didi ke ghar!"},
+  {"id":"rohan1","who":"rohan","voiceId":"kokoro:hm_psi","speed":1.12,"spoken":"हटो हटो! आटा आ रहा है!","caption":"Hato hato! Atta aa raha hai!"},
+  {"id":"rohan2","who":"rohan","voiceId":"kokoro:hm_psi","speed":1.08,"spoken":"दीदी! आपका आटा!","caption":"Didi! Aapka atta!"},
+  {"id":"uncle1","who":"uncle","voiceId":"kokoro:hm_omega:senior","speed":1.05,"spoken":"रोटी इतनी बढ़िया! हम तो एक हफ़्ता रुकेंगे!","caption":"Roti itni badhiya! Hum toh ek HAFTA rukenge!"},
+  {"id":"meera3","who":"meera","voiceId":"kokoro:hf_alpha","speed":0.98,"spoken":"बालाजी ऐप। फिर से।","caption":"Balaji app... phir se."},
+  {"id":"bhaiya2","who":"bhaiya","voiceId":"kokoro:hm_omega","speed":1.02,"spoken":"घर बैठे राशन। बालाजी प्रोविज़न स्टोर।","caption":"Ghar baithe ration. Balaji Provision Store."}
+]

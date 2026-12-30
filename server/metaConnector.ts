@@ -1,280 +1,151 @@
 import crypto from 'node:crypto';
-import type { MetaIntegrationState, PlatformId } from './types.ts';
+import { readSecrets, updateSecrets, type MetaPageSecret } from './secrets.ts';
+import type { MetaIntegrationState } from './types.ts';
 
-const GRAPH_VERSION = 'v21.0';
+export const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v27.0';
+export const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 
-// Server-side token vault (never leaked to browser bundles)
-interface MetaTokenVault {
-  userAccessToken?: string;
-  pageAccessToken?: string;
+const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
+
+/** The address this studio is reached at. Set APP_URL when it is not this computer. */
+export function getBaseUrl(): string {
+  const configured = process.env.APP_URL && !/^MY_/.test(process.env.APP_URL) ? process.env.APP_URL : '';
+  return (configured || `http://localhost:${Number(process.env.PORT) || 3000}`).replace(/\/$/, '');
 }
-
-const vault: MetaTokenVault = {};
 
 export function getMetaOAuthConfig(): { configured: boolean; appId?: string; redirectUri: string } {
   const appId = process.env.META_APP_ID;
-  const appSecret = process.env.META_APP_SECRET;
-  const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
   return {
-    configured: Boolean(appId && appSecret),
+    configured: Boolean(appId && process.env.META_APP_SECRET),
     appId,
-    redirectUri: `${baseUrl}/auth/meta/callback`,
+    redirectUri: `${getBaseUrl()}/auth/meta/callback`,
   };
+}
+
+const pendingStates = new Map<string, number>();
+
+/** Each sign-in link works once, for 15 minutes, and only if this server issued it. */
+export function consumeMetaAuthState(state: string): boolean {
+  const expiresAt = pendingStates.get(state);
+  pendingStates.delete(state);
+  return Boolean(expiresAt && expiresAt > Date.now());
 }
 
 export function buildMetaAuthUrl(): { ok: boolean; url?: string; error?: string; redirectUri: string } {
   const cfg = getMetaOAuthConfig();
   if (!cfg.configured || !cfg.appId) {
-    return {
-      ok: false,
-      redirectUri: cfg.redirectUri,
-      error: 'META_APP_ID and META_APP_SECRET are not configured on the server.',
-    };
+    return { ok: false, redirectUri: cfg.redirectUri, error: 'Enter your Meta App ID and App Secret first.' };
   }
   const state = crypto.randomBytes(16).toString('hex');
+  pendingStates.set(state, Date.now() + 15 * 60_000);
   const params = new URLSearchParams({
-    client_id: cfg.appId,
-    redirect_uri: cfg.redirectUri,
-    state,
-    response_type: 'code',
-    scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',
+    client_id: cfg.appId, redirect_uri: cfg.redirectUri, state, response_type: 'code', scope: SCOPES.join(','),
   });
-  return {
-    ok: true,
-    redirectUri: cfg.redirectUri,
-    url: `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth?${params.toString()}`,
-  };
+  return { ok: true, redirectUri: cfg.redirectUri, url: `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth?${params}` };
 }
 
-export async function exchangeMetaCodeForTokens(
-  code: string
-): Promise<{ ok: boolean; metaState?: MetaIntegrationState; error?: string }> {
-  const cfg = getMetaOAuthConfig();
-  const appSecret = process.env.META_APP_SECRET;
-  if (!cfg.configured || !cfg.appId || !appSecret) {
-    return { ok: false, error: 'Meta App credentials are not configured.' };
-  }
+export interface GraphError extends Error {
+  /** Meta says the same request may work if sent again. */
+  transient: boolean;
+  /** No answer came back, so the request may or may not have worked. */
+  noAnswer: boolean;
+}
 
+function graphError(text: string, transient = false, noAnswer = false): GraphError {
+  return Object.assign(new Error(text), { transient, noAnswer });
+}
+
+export async function graph<T>(url: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<T> {
+  let res: Response;
   try {
-    const tokenRes = await fetch(
-      `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token?` +
-        new URLSearchParams({
-          client_id: cfg.appId,
-          redirect_uri: cfg.redirectUri,
-          client_secret: appSecret,
-          code,
-        })
-    );
-    const tokenJson = (await tokenRes.json()) as {
-      access_token?: string;
-      expires_in?: number;
-      error?: { message: string };
-    };
-    if (!tokenRes.ok || !tokenJson.access_token) {
-      return { ok: false, error: tokenJson.error?.message || 'Meta token exchange failed.' };
-    }
-
-    vault.userAccessToken = tokenJson.access_token;
-
-    // Fetch user's managed Facebook Pages and linked Instagram Professional accounts
-    const pagesRes = await fetch(
-      `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&access_token=${encodeURIComponent(
-        tokenJson.access_token
-      )}`
-    );
-    const pagesJson = (await pagesRes.json()) as {
-      data?: Array<{
-        id: string;
-        name: string;
-        access_token?: string;
-        instagram_business_account?: { id: string; username?: string };
-      }>;
-      error?: { message: string };
-    };
-
-    if (!pagesRes.ok) {
-      return { ok: false, error: pagesJson.error?.message || 'Failed to load Facebook Pages.' };
-    }
-
-    const firstPage = pagesJson.data?.[0];
-    if (firstPage?.access_token) {
-      vault.pageAccessToken = firstPage.access_token;
-    }
-
-    const expiresAt = tokenJson.expires_in
-      ? new Date(Date.now() + tokenJson.expires_in * 1000).toISOString()
-      : undefined;
-
-    return {
-      ok: true,
-      metaState: {
-        connected: true,
-        accountName: firstPage?.name || 'Meta Business Account',
-        pageId: firstPage?.id,
-        pageName: firstPage?.name,
-        instagramAccountId: firstPage?.instagram_business_account?.id,
-        instagramUsername: firstPage?.instagram_business_account?.username,
-        instagramAccountType: firstPage?.instagram_business_account ? 'BUSINESS' : 'PERSONAL_UNSUPPORTED',
-        tokenExpiresAt: expiresAt,
-        scopes: ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'],
-      },
-    };
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Meta OAuth network failure.' };
+    throw graphError(`Meta could not be reached: ${err instanceof Error ? err.message : 'network error'}`, true, true);
+  }
+  const json = (await res.json().catch(() => ({}))) as {
+    error?: { message?: string; error_user_msg?: string; is_transient?: boolean; code?: number };
+  };
+  if (!res.ok || json.error) {
+    const e = json.error;
+    const expired = e?.code === 190 ? ' Your Facebook sign-in has expired. Connect it again in Connections.' : '';
+    throw graphError(`${e?.error_user_msg || e?.message || `Meta answered with an error (HTTP ${res.status}).`}${expired}`, Boolean(e?.is_transient) || res.status >= 500);
+  }
+  return json as T;
+}
+
+export const postJson = (body: unknown, headers: Record<string, string> = {}): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: JSON.stringify(body),
+});
+
+function toState(pages: MetaPageSecret[], selected: MetaPageSecret | undefined): MetaIntegrationState {
+  return {
+    connected: Boolean(selected),
+    accountName: selected?.name,
+    pageId: selected?.id,
+    pageName: selected?.name,
+    instagramAccountId: selected?.instagramAccountId,
+    instagramUsername: selected?.instagramUsername,
+    instagramAccountType: selected?.instagramAccountId ? 'BUSINESS' : undefined,
+    scopes: SCOPES,
+    availablePages: pages.map((p) => ({ id: p.id, name: p.name, instagramUsername: p.instagramUsername })),
+  };
+}
+
+export async function exchangeMetaCodeForTokens(code: string): Promise<{ ok: boolean; metaState?: MetaIntegrationState; error?: string }> {
+  const cfg = getMetaOAuthConfig();
+  const secret = process.env.META_APP_SECRET;
+  if (!cfg.appId || !secret) return { ok: false, error: 'Meta App ID and App Secret are not set.' };
+  try {
+    const short = await graph<{ access_token: string }>(
+      `${GRAPH}/oauth/access_token?${new URLSearchParams({ client_id: cfg.appId, client_secret: secret, redirect_uri: cfg.redirectUri, code })}`
+    );
+    // Page tokens taken from a long-lived user token keep working for scheduled posts.
+    const long = await graph<{ access_token: string }>(
+      `${GRAPH}/oauth/access_token?${new URLSearchParams({
+        grant_type: 'fb_exchange_token', client_id: cfg.appId, client_secret: secret, fb_exchange_token: short.access_token,
+      })}`
+    );
+    const res = await graph<{
+      data?: Array<{ id: string; name: string; access_token?: string; instagram_business_account?: { id: string; username?: string } }>;
+    }>(`${GRAPH}/me/accounts?${new URLSearchParams({ fields: 'id,name,access_token,instagram_business_account{id,username}', limit: '100', access_token: long.access_token })}`);
+    const pages: MetaPageSecret[] = (res.data || [])
+      .filter((p) => p.access_token)
+      .map((p) => ({
+        id: p.id, name: p.name, accessToken: p.access_token!,
+        instagramAccountId: p.instagram_business_account?.id, instagramUsername: p.instagram_business_account?.username,
+      }));
+    if (!pages.length) {
+      return { ok: false, error: 'No Facebook Page was shared with the studio. Connect again and tick your Page and Instagram account.' };
+    }
+    const selected = pages.find((p) => p.instagramAccountId) || pages[0];
+    updateSecrets({ meta: { userAccessToken: long.access_token, selectedPageId: selected.id, pages } });
+    return { ok: true, metaState: toState(pages, selected) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Connecting to Meta failed.' };
   }
 }
 
-export async function publishToMetaPlatform(params: {
-  platform: PlatformId;
-  metaState: MetaIntegrationState;
-  caption: string;
-  publicImageUrl?: string;
-  linkUrl?: string;
-}): Promise<{
-  ok: boolean;
-  platformPostId?: string;
-  permalink?: string;
-  error?: string;
-  errorCategory?: 'TRANSIENT' | 'PERMANENT' | 'NOT_CONNECTED';
-}> {
-  const { platform, metaState, caption, publicImageUrl, linkUrl } = params;
+export function getSelectedPage(): MetaPageSecret | undefined {
+  const meta = readSecrets().meta;
+  return meta?.pages.find((p) => p.id === meta.selectedPageId);
+}
 
-  if (!metaState.connected || !vault.pageAccessToken) {
-    return {
-      ok: false,
-      errorCategory: 'NOT_CONNECTED',
-      error: 'Meta Graph API account is not connected. Connect Facebook Page & Instagram Professional account or use Manual Export.',
-    };
-  }
+export function selectMetaPage(pageId: string): MetaIntegrationState {
+  const meta = readSecrets().meta;
+  const page = meta?.pages.find((p) => p.id === pageId);
+  if (!meta || !page) throw new Error('That Page is not connected.');
+  updateSecrets({ meta: { ...meta, selectedPageId: pageId } });
+  return toState(meta.pages, page);
+}
 
-  if (platform === 'facebook') {
-    if (!metaState.pageId) {
-      return { ok: false, errorCategory: 'PERMANENT', error: 'No Facebook Page selected.' };
-    }
-    try {
-      const endpoint = publicImageUrl
-        ? `https://graph.facebook.com/${GRAPH_VERSION}/${metaState.pageId}/photos`
-        : `https://graph.facebook.com/${GRAPH_VERSION}/${metaState.pageId}/feed`;
-
-      const body: Record<string, string> = {
-        access_token: vault.pageAccessToken,
-      };
-      if (publicImageUrl) {
-        body.url = publicImageUrl;
-        body.caption = linkUrl ? `${caption}\n\nOrder here: ${linkUrl}` : caption;
-      } else {
-        body.message = caption;
-        if (linkUrl) body.link = linkUrl;
-      }
-
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = (await res.json()) as { id?: string; post_id?: string; error?: { message: string; is_transient?: boolean } };
-      if (!res.ok || (!data.id && !data.post_id)) {
-        return {
-          ok: false,
-          errorCategory: data.error?.is_transient ? 'TRANSIENT' : 'PERMANENT',
-          error: data.error?.message || 'Facebook Graph API rejected the post.',
-        };
-      }
-      const postId = data.post_id || data.id!;
-      return {
-        ok: true,
-        platformPostId: postId,
-        permalink: `https://www.facebook.com/${postId}`,
-      };
-    } catch (err) {
-      return {
-        ok: false,
-        errorCategory: 'TRANSIENT',
-        error: err instanceof Error ? err.message : 'Network error calling Facebook Graph API.',
-      };
-    }
-  }
-
-  if (platform === 'instagram') {
-    if (!metaState.instagramAccountId || metaState.instagramAccountType === 'PERSONAL_UNSUPPORTED') {
-      return {
-        ok: false,
-        errorCategory: 'PERMANENT',
-        error: 'Instagram API publishing requires a linked Instagram Business or Creator Professional account.',
-      };
-    }
-    if (!publicImageUrl) {
-      return {
-        ok: false,
-        errorCategory: 'PERMANENT',
-        error: 'Instagram Graph API requires a publicly accessible HTTPS image URL (upload creative to marketing-published Supabase bucket).',
-      };
-    }
-    try {
-      // Step 1: Create media container
-      const createRes = await fetch(
-        `https://graph.facebook.com/${GRAPH_VERSION}/${metaState.instagramAccountId}/media`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image_url: publicImageUrl,
-            caption,
-            access_token: vault.pageAccessToken,
-          }),
-        }
-      );
-      const createData = (await createRes.json()) as { id?: string; error?: { message: string; is_transient?: boolean } };
-      if (!createRes.ok || !createData.id) {
-        return {
-          ok: false,
-          errorCategory: createData.error?.is_transient ? 'TRANSIENT' : 'PERMANENT',
-          error: createData.error?.message || 'Failed to create Instagram media container.',
-        };
-      }
-
-      // Step 2: Publish container
-      const pubRes = await fetch(
-        `https://graph.facebook.com/${GRAPH_VERSION}/${metaState.instagramAccountId}/media_publish`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            creation_id: createData.id,
-            access_token: vault.pageAccessToken,
-          }),
-        }
-      );
-      const pubData = (await pubRes.json()) as { id?: string; error?: { message: string; is_transient?: boolean } };
-      if (!pubRes.ok || !pubData.id) {
-        return {
-          ok: false,
-          errorCategory: pubData.error?.is_transient ? 'TRANSIENT' : 'PERMANENT',
-          error: pubData.error?.message || 'Failed to publish Instagram media container.',
-        };
-      }
-
-      return {
-        ok: true,
-        platformPostId: pubData.id,
-      };
-    } catch (err) {
-      return {
-        ok: false,
-        errorCategory: 'TRANSIENT',
-        error: err instanceof Error ? err.message : 'Network error calling Instagram Graph API.',
-      };
-    }
-  }
-
-  return {
-    ok: false,
-    errorCategory: 'NOT_CONNECTED',
-    error: `Direct API publishing is not supported for "${platform}". Use manual download & share.`,
-  };
+/** What is really connected, read from the stored tokens rather than from an old label in the database. */
+export function currentMetaState(): MetaIntegrationState {
+  const meta = readSecrets().meta;
+  return toState(meta?.pages || [], getSelectedPage());
 }
 
 export function disconnectMetaVault(): void {
-  vault.userAccessToken = undefined;
-  vault.pageAccessToken = undefined;
+  updateSecrets({ meta: undefined });
 }

@@ -6,6 +6,7 @@ import {
   Bot,
   Building2,
   CheckCircle2,
+  CircleHelp,
   CreditCard,
   Film,
   FolderKanban,
@@ -21,7 +22,9 @@ import {
   Wrench,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { BrandSettings, StudioSessionInfo, StudioStatePayload } from '../types/studio';
+import type { BrandSettings, PrimaryNavSection, StudioSessionInfo, StudioStatePayload } from '../types/studio';
+import { TopicList, useHelp } from './autopilot/Help';
+import { Card } from './autopilot/ui';
 import { MarketingAnalyticsPage, ProductCatalogPage } from './CatalogAnalyticsPages';
 import { GeneratorPage } from './GeneratorPage';
 import { ModelRegistryPanel } from './ModelRegistryPanel';
@@ -30,7 +33,7 @@ import { PosterStudioPage } from './PosterStudioPage';
 import { ReelStudioPage } from './ReelStudioPage';
 import { ApprovalCenterPage, CampaignManagerPage } from './WorkflowPages';
 
-export type SettingsTabId = 'business' | 'ai' | 'integrations' | 'budget' | 'advanced';
+export type SettingsTabId = 'help' | 'business' | 'ai' | 'integrations' | 'budget' | 'advanced';
 
 type AdvancedSubTool =
   | 'none'
@@ -49,6 +52,7 @@ interface SettingsHubPageProps {
   state: StudioStatePayload;
   session: StudioSessionInfo;
   initialTab?: SettingsTabId;
+  onGoTo: (page: PrimaryNavSection) => void;
   onRefreshState: () => Promise<void>;
   onToggleDemoMode: () => Promise<void>;
   onGoToCreateWithProducts: (productIds: string[]) => void;
@@ -61,6 +65,7 @@ const TABS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  { id: 'help', label: 'Setup help', icon: CircleHelp },
   { id: 'business', label: 'Business', icon: Building2 },
   { id: 'ai', label: 'AI Providers', icon: Bot },
   { id: 'integrations', label: 'Integrations', icon: Plug },
@@ -71,7 +76,8 @@ const TABS: Array<{
 export function SettingsHubPage({
   state,
   session,
-  initialTab = 'business',
+  initialTab = 'help',
+  onGoTo,
   onRefreshState,
   onToggleDemoMode,
   onGoToCreateWithProducts,
@@ -79,6 +85,7 @@ export function SettingsHubPage({
   onToast,
 }: SettingsHubPageProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
+  const setupTopics = useHelp().filter((t) => t.problem);
   const [subTool, setSubTool] = useState<AdvancedSubTool>('none');
   const [activePosterId, setActivePosterId] = useState<string | null>(state.posters[0]?.id || null);
 
@@ -161,16 +168,16 @@ export function SettingsHubPage({
   if (subTool !== 'none') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="flex items-center justify-between studio-card px-4 py-3">
           <button
             type="button"
             onClick={() => setSubTool('none')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Settings
           </button>
-          <span className="text-xs font-medium text-slate-500 capitalize">
+          <span className="text-[13px] font-medium text-slate-500 capitalize">
             {subTool.replace(/-/g, ' ')}
           </span>
         </div>
@@ -287,9 +294,9 @@ export function SettingsHubPage({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition-colors ${
                 active
-                  ? 'bg-[#F97316] text-white'
+                  ? 'bg-[#EA580C] text-white'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-[#15171C] dark:text-slate-300 dark:hover:bg-white/5'
               }`}
             >
@@ -300,23 +307,29 @@ export function SettingsHubPage({
         })}
       </div>
 
+      {activeTab === 'help' && (
+        <Card title="What do you need help with?" hint="Tap your problem. You get a short video and the steps, and a button that takes you to the right page.">
+          <TopicList topics={setupTopics} onGo={onGoTo} here="settings" problems />
+        </Card>
+      )}
+
       {/* 1. BUSINESS SETTINGS */}
       {activeTab === 'business' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+          <div className="studio-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/10">
               <div>
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                   Store & Brand Identity
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Used automatically across generated posters, reels, and captions.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSubTool('catalog')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
               >
                 <Package className="h-4 w-4 text-[#F97316]" />
                 Product Catalog ({state.products.length})
@@ -325,7 +338,7 @@ export function SettingsHubPage({
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Store Name
                 </label>
                 <input
@@ -336,7 +349,7 @@ export function SettingsHubPage({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Tagline
                 </label>
                 <input
@@ -347,7 +360,7 @@ export function SettingsHubPage({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Primary & Secondary Colors
                 </label>
                 <div className="flex items-center gap-3">
@@ -363,14 +376,14 @@ export function SettingsHubPage({
                     onChange={(e) => setBizForm({ ...bizForm, secondaryColor: e.target.value })}
                     className="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 bg-transparent p-1"
                   />
-                  <span className="font-mono text-xs text-slate-500">
+                  <span className="font-mono text-[13px] text-slate-500">
                     {bizForm.primaryColor} · {bizForm.secondaryColor}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   WhatsApp / Contact Number
                 </label>
                 <input
@@ -381,7 +394,7 @@ export function SettingsHubPage({
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Delivery Zones (comma-separated)
                 </label>
                 <input
@@ -392,7 +405,7 @@ export function SettingsHubPage({
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                   Customer Ordering URL
                 </label>
                 <input
@@ -408,7 +421,7 @@ export function SettingsHubPage({
                 type="button"
                 disabled={savingBiz}
                 onClick={() => handleSaveBusinessAndBudget({})}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#F97316] px-5 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#EA580C] px-5 text-[13px] font-bold text-white hover:bg-[#C2410C] disabled:opacity-50"
               >
                 <Save className="h-4 w-4" />
                 Save Business Details
@@ -423,42 +436,42 @@ export function SettingsHubPage({
         <div className="space-y-5">
           <div className="grid gap-4 md:grid-cols-2">
             {/* Gemini */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+            <div className="studio-card p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                   Google Gemini AI
                 </h3>
                 <span
-                  className={`text-xs font-semibold ${
+                  className={`text-[13px] font-semibold ${
                     state.capabilities.geminiConfigured ? 'text-emerald-600' : 'text-amber-600'
                   }`}
                 >
                   {state.capabilities.geminiConfigured ? 'Connected' : 'Not Configured'}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 text-[13px] text-slate-500">
                 Powers Creative Director scripts, Hindi/Hinglish voice-over TTS, and Gemini image fallback.
               </p>
-              <p className="mt-2 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="mt-2 font-mono text-[13px] text-slate-600 dark:text-slate-400">
                 Text: {state.brandSettings.textModel} · Image: {state.brandSettings.imageModel}
               </p>
             </div>
 
             {/* OpenRouter */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+            <div className="studio-card p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                   OpenRouter (Images &amp; Generative Video)
                 </h3>
                 <span
-                  className={`text-xs font-semibold ${
+                  className={`text-[13px] font-semibold ${
                     state.capabilities.openRouterConfigured ? 'text-emerald-600' : 'text-amber-600'
                   }`}
                 >
                   {state.capabilities.openRouterConfigured ? 'Ready' : 'Not Configured'}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 text-[13px] text-slate-500">
                 Active key format: {state.capabilities.openRouterKeyStatus || 'UNCONFIGURED'} · Wallet Balance:{' '}
                 <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                   {typeof (state.providerStats?.openrouter?.creditBalanceUsd ?? state.costDashboard?.openRouterBalanceUsd) === 'number'
@@ -466,7 +479,7 @@ export function SettingsHubPage({
                     : 'Not checked'}
                 </span>
               </p>
-              <p className="mt-1 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <p className="mt-1 font-mono text-[13px] text-slate-600 dark:text-slate-400">
                 Image: {state.capabilities.openRouterConfigured ? state.brandSettings.openRouterModel : 'Not Configured'} · Video:{' '}
                 {state.capabilities.openRouterConfigured
                   ? state.brandSettings.openRouterVideoModel || 'Not Configured'
@@ -477,7 +490,7 @@ export function SettingsHubPage({
                   type="button"
                   disabled={testingProvider === 'openrouter'}
                   onClick={() => handleTestProvider('openrouter')}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${testingProvider === 'openrouter' ? 'animate-spin' : ''}`} />
                   Test Connection (₹0)
@@ -486,20 +499,20 @@ export function SettingsHubPage({
             </div>
 
             {/* DashScope / Qwen Direct */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+            <div className="studio-card p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                   Alibaba Qwen Direct
                 </h3>
                 <span
-                  className={`text-xs font-semibold ${
+                  className={`text-[13px] font-semibold ${
                     state.capabilities.qwenConfigured ? 'text-emerald-600' : 'text-slate-500'
                   }`}
                 >
                   {state.capabilities.qwenConfigured ? 'Connected' : 'Optional Fallback'}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 text-[13px] text-slate-500">
                 Direct DashScope fallback model: <span className="font-mono">{state.brandSettings.qwenModel}</span>
               </p>
               <div className="mt-3">
@@ -507,7 +520,7 @@ export function SettingsHubPage({
                   type="button"
                   disabled={testingProvider === 'qwen'}
                   onClick={() => handleTestProvider('qwen')}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${testingProvider === 'qwen' ? 'animate-spin' : ''}`} />
                   Test Qwen
@@ -516,27 +529,27 @@ export function SettingsHubPage({
             </div>
 
             {/* Video Engine */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+            <div className="studio-card p-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
                   Video Rendering &amp; Motion Engine
                 </h3>
                 <span
-                  className={`text-xs font-semibold ${
+                  className={`text-[13px] font-semibold ${
                     state.capabilities.ffmpeg.available ? 'text-emerald-600' : 'text-amber-600'
                   }`}
                 >
                   {state.capabilities.ffmpeg.available ? 'FFmpeg Active' : 'Unavailable'}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 text-[13px] text-slate-500">
                 {state.capabilities.ffmpeg.version || 'H.264/AAC 30fps MP4 composition'}. Pairs with Qwen/Gemini scene artwork &amp; Hindi/Hinglish voice-over TTS.
               </p>
             </div>
           </div>
 
           {providerTestNote && (
-            <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 dark:border-white/10 dark:bg-[#15171C] dark:text-slate-300">
+            <div className="studio-card p-3 text-[13px] text-slate-700 dark:text-slate-300">
               {providerTestNote}
             </div>
           )}
@@ -553,7 +566,7 @@ export function SettingsHubPage({
             <button
               type="button"
               onClick={() => setSubTool('full-brand-models')}
-              className="text-xs font-semibold text-[#F97316] hover:underline"
+              className="text-[13px] font-semibold text-[#F97316] hover:underline"
             >
               Open Manual Model Selection &amp; Provider Controls →
             </button>
@@ -569,20 +582,20 @@ export function SettingsHubPage({
       {/* 4. BUDGET & ANALYTICS */}
       {activeTab === 'budget' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+          <div className="studio-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/10">
               <div>
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                   Spending Limits & Cost Tracking
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Monthly cap enforced strictly before any paid AI call.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSubTool('analytics')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
               >
                 <BarChart3 className="h-4 w-4 text-[#F97316]" />
                 Marketing Analytics
@@ -591,19 +604,19 @@ export function SettingsHubPage({
 
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-                <p className="text-xs text-slate-500">Spent This Month</p>
+                <p className="text-[13px] text-slate-500">Spent This Month</p>
                 <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                   ₹{(cost?.monthSpendInr ?? 0).toFixed(2)}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-                <p className="text-xs text-slate-500">Remaining Budget</p>
+                <p className="text-[13px] text-slate-500">Remaining Budget</p>
                 <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-600">
                   ₹{(cost?.remainingBudgetInr ?? bizForm.monthlyBudgetInr).toFixed(2)}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-                <label className="block text-xs text-slate-500">Monthly Cap (INR)</label>
+                <label className="block text-[13px] text-slate-500">Monthly Cap (INR)</label>
                 <div className="mt-1 flex items-center gap-2">
                   <input
                     type="number"
@@ -617,7 +630,7 @@ export function SettingsHubPage({
                   <button
                     type="button"
                     onClick={() => handleSaveBusinessAndBudget({ monthlyBudgetInr: bizForm.monthlyBudgetInr })}
-                    className="rounded-lg bg-[#F97316] px-3 py-2 text-xs font-bold text-white"
+                    className="rounded-lg bg-[#EA580C] px-3 py-2 text-[13px] font-bold text-white"
                   >
                     Save
                   </button>
@@ -627,14 +640,14 @@ export function SettingsHubPage({
 
             {/* Recent AI Usage History */}
             <div className="mt-6">
-              <h3 className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <h3 className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">
                 Recent AI Generation History ({state.aiUsage.length})
               </h3>
               {state.aiUsage.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">No paid AI requests recorded yet.</p>
+                <p className="mt-3 text-[13px] text-slate-500">No paid AI requests recorded yet.</p>
               ) : (
                 <div className="mt-3 max-h-64 overflow-y-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-[13px]">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500 dark:border-white/10">
                         <th className="py-2 pr-4 font-semibold">Date</th>
@@ -668,11 +681,11 @@ export function SettingsHubPage({
       {/* 5. ADVANCED WORKSPACE & DIAGNOSTICS */}
       {activeTab === 'advanced' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+          <div className="studio-card p-6">
             <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
               Specialist Editors, Workflows & Diagnostics
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[13px] text-slate-500">
               All power-user studios and manual controls live neatly here without cluttering everyday ad creation.
             </p>
 
@@ -751,8 +764,8 @@ export function SettingsHubPage({
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">{tool.title}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">{tool.desc}</p>
+                      <p className="text-[13px] font-bold text-slate-900 dark:text-white">{tool.title}</p>
+                      <p className="mt-0.5 text-[13px] text-slate-500">{tool.desc}</p>
                     </div>
                   </button>
                 );
@@ -761,20 +774,20 @@ export function SettingsHubPage({
           </div>
 
           {/* Technical Diagnostics & Demo Switch */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+          <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-5">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-slate-900 dark:text-white">
                 <Wrench className="h-4 w-4 text-[#F97316]" />
                 <span>Technical Diagnostics</span>
               </div>
-              <p className="font-mono text-[11px] text-slate-500">
+              <p className="font-mono text-[13px] text-slate-500">
                 Products: {state.products.length} · Posters: {state.posters.length} · Reels: {state.reels.length} · FFmpeg: {state.capabilities.ffmpeg.available ? 'OK' : 'Missing'} · Role: {session.role}
               </p>
             </div>
             <button
               type="button"
               onClick={onToggleDemoMode}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
             >
               <Activity className="h-3.5 w-3.5 text-[#F97316]" />
               {state.demoMode ? 'Disable Demo Mode' : 'Enable Demo Mode'}

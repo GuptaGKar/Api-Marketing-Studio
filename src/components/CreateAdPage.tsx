@@ -41,6 +41,7 @@ import type {
   SavedVideoBrief,
   StudioStatePayload,
 } from '../types/studio';
+import { ModelPick } from './autopilot/ModelPick';
 import { PosterCanvas } from './PosterCanvas';
 import { PosterStudioPage } from './PosterStudioPage';
 import { ReelMotionPreview } from './ReelMotionPreview';
@@ -117,18 +118,18 @@ const QUALITY_MODES: Array<{
   {
     id: 'economy',
     label: 'Economy',
-    summary: 'Verified free text & ₹0 reusable assets',
+    summary: 'No paid pictures, only your own',
   },
   {
     id: 'balanced',
     label: 'Balanced',
     badge: 'Default',
-    summary: 'Free text + low-cost Qwen Turbo visuals',
+    summary: 'A low-cost AI picture',
   },
   {
     id: 'premium',
     label: 'Premium',
-    summary: 'Pro copy + high-detail Qwen/Gemini art',
+    summary: 'A detailed AI picture',
   },
   {
     id: 'realistic',
@@ -687,16 +688,16 @@ export function CreateAdPage({
   if (inlineEditor === 'poster' && resultPoster) {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="flex flex-wrap items-center justify-between gap-3 studio-card px-4 py-3">
           <button
             type="button"
             onClick={() => setInlineEditor('none')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Simple View
           </button>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-[13px] text-slate-500 dark:text-slate-400">
             Full Poster Editor · All 12 styles, typography, layers & AI tools
           </span>
         </div>
@@ -719,16 +720,16 @@ export function CreateAdPage({
   if (inlineEditor === 'reel' && resultReel) {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="flex flex-wrap items-center justify-between gap-3 studio-card px-4 py-3">
           <button
             type="button"
             onClick={() => setInlineEditor('none')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Simple View
           </button>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-[13px] text-slate-500 dark:text-slate-400">
             Full Reel Director · Scene timelines, voiceover studio & FFmpeg export
           </span>
         </div>
@@ -740,7 +741,7 @@ export function CreateAdPage({
   return (
     <div className="space-y-6">
       {/* Main Hero & Single-Column Clean Input Flow */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-white/10 dark:bg-[#15171C]">
+      <section className="studio-card p-5 sm:p-7">
         <div className="max-w-2xl space-y-1.5">
           <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
             What would you like to create today?
@@ -773,7 +774,7 @@ export function CreateAdPage({
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
                       selected
-                        ? 'bg-[#F97316] text-white'
+                        ? 'bg-[#EA580C] text-white'
                         : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
                     }`}
                   >
@@ -782,9 +783,9 @@ export function CreateAdPage({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-bold text-slate-900 dark:text-white">{opt.label}</span>
-                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{opt.spec}</span>
+                      <span className="font-mono text-[13px] text-slate-500 dark:text-slate-400">{opt.spec}</span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{opt.desc}</p>
+                    <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{opt.desc}</p>
                   </div>
                 </button>
               );
@@ -794,7 +795,7 @@ export function CreateAdPage({
           {/* 7-Step Video Workflow Progress Indicator (Visible in AI Reel / Commercial flow) */}
           {format === 'reel' && (
             <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 dark:border-white/10 dark:bg-[#101114]">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                 {[
                   { n: 1, label: 'Describe', active: true },
                   { n: 2, label: 'Director Plans', active: planning || Boolean(plan) },
@@ -811,9 +812,9 @@ export function CreateAdPage({
                     }`}
                   >
                     <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
+                      className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[13px] font-bold ${
                         step.active
-                          ? 'bg-[#F97316] text-white'
+                          ? 'bg-[#EA580C] text-white'
                           : 'border border-slate-300 bg-white text-slate-500 dark:border-white/15 dark:bg-transparent'
                       }`}
                     >
@@ -837,7 +838,7 @@ export function CreateAdPage({
                   <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                     Describe Your Video
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <p className="text-[13px] text-slate-600 dark:text-slate-400">
                     Speak or type naturally in Hindi, Hinglish, or English — include characters, locations, emotions, music, or dialogue.
                   </p>
                 </div>
@@ -846,7 +847,7 @@ export function CreateAdPage({
                     aria-label="Ad Script Language"
                     value={detectedLanguage}
                     onChange={(e) => setDetectedLanguage(e.target.value as LanguageOption)}
-                    className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
+                    className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-800 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
                   >
                     <option value="Hindi">Language: Hindi</option>
                     <option value="Hinglish">Language: Hinglish</option>
@@ -856,7 +857,7 @@ export function CreateAdPage({
                     type="button"
                     disabled={savingBrief || !campaignIdea.trim()}
                     onClick={() => void handleSaveVideoBrief()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#F97316] disabled:opacity-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:border-[#F97316] disabled:opacity-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200"
                   >
                     <Save className="h-3.5 w-3.5 text-[#F97316]" />
                     {savingBrief ? 'Saving...' : 'Save Brief'}
@@ -906,12 +907,12 @@ export function CreateAdPage({
                 />
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200">
+                  <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200">
                     <Upload className="h-3.5 w-3.5 text-[#F97316]" />
                     Ref Image ({referenceImages.length})
                     <input type="file" accept="image/*" onChange={handleUploadReference} className="hidden" />
                   </label>
-                  <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200">
+                  <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200">
                     <Film className="h-3.5 w-3.5 text-slate-500" />
                     {referenceVideoName ? 'Ref Video Attached' : 'Ref Video'}
                     <input type="file" accept="video/*" onChange={handleUploadReferenceVideo} className="hidden" />
@@ -920,7 +921,7 @@ export function CreateAdPage({
               </div>
 
               {(referenceImages.length > 0 || referenceVideoName) && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-600 dark:text-slate-300">
                   {referenceImages.map((img, i) => (
                     <div key={i} className="relative flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1 pr-2 dark:border-white/10 dark:bg-[#15171C]">
                       <img src={img} alt="Reference" className="h-7 w-7 rounded object-cover" />
@@ -952,14 +953,14 @@ export function CreateAdPage({
 
               {(state.savedVideoBriefs?.length || 0) > 0 && (
                 <div className="space-y-1.5 border-t border-orange-200/70 pt-3 dark:border-white/10">
-                  <p className="text-[11px] font-bold tracking-wide text-slate-500 uppercase">
+                  <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">
                     Saved Video Descriptions ({state.savedVideoBriefs?.length})
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {state.savedVideoBriefs?.slice(0, 5).map((br) => (
                       <div
                         key={br.id}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-white/15 dark:bg-[#15171C]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[13px] dark:border-white/15 dark:bg-[#15171C]"
                       >
                         <button
                           type="button"
@@ -998,7 +999,7 @@ export function CreateAdPage({
                 placeholder="Example: Highlight fresh atta, basmati rice, and doorstep home delivery for local families..."
                 className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#F97316] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#101114] dark:text-white dark:focus:bg-[#101114]"
               />
-              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[13px] text-slate-500">
                 <span>Try:</span>
                 {QUICK_IDEAS.map((idea, idx) => (
                   <button
@@ -1011,7 +1012,7 @@ export function CreateAdPage({
                         setDurationSec(20);
                       }
                     }}
-                    className="text-left text-xs text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-[#F97316] dark:text-slate-400 dark:hover:text-orange-400"
+                    className="text-left text-[13px] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-[#F97316] dark:text-slate-400 dark:hover:text-orange-400"
                   >
                     “{idea.slice(0, 48)}…”
                   </button>
@@ -1132,10 +1133,10 @@ export function CreateAdPage({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-slate-900 dark:text-white">{m.label}</span>
                         {m.badge && (
-                          <span className="text-[11px] font-semibold text-[#F97316]">{m.badge}</span>
+                          <span className="text-[13px] font-semibold text-[#F97316]">{m.badge}</span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{m.summary}</p>
+                      <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">{m.summary}</p>
                     </button>
                   );
                 })}
@@ -1143,15 +1144,22 @@ export function CreateAdPage({
             </div>
           </div>
 
+          <div className="grid gap-2 sm:grid-cols-2">
+            <ModelPick className="w-full" label="AI that writes the words" step="script" task="poster" onToast={onToast} />
+            {tier !== 'economy' && !(format === 'reel' && tier === 'realistic') && (
+              <ModelPick className="w-full" label="AI that makes the picture" step="image" task="poster-picture" auto="Chosen by the quality mode" onToast={onToast} />
+            )}
+          </div>
+
           {/* 3B. Realistic AI Video Model & Capabilities Selector (OpenRouter /videos/models) */}
           {format === 'reel' && tier === 'realistic' && (
             <div className="space-y-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-white/10 dark:bg-[#101114]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold tracking-wide text-slate-900 uppercase dark:text-white">
+                  <p className="text-[13px] font-bold tracking-wide text-slate-900 uppercase dark:text-white">
                     Realistic AI Video Model (OpenRouter Live Catalog)
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[13px] text-slate-500 dark:text-slate-400">
                     Fetched from <code className="font-mono">/api/v1/videos/models</code> · No paid video call is made until you explicitly confirm.
                   </p>
                 </div>
@@ -1159,7 +1167,7 @@ export function CreateAdPage({
                   type="button"
                   disabled={loadingVideoModels}
                   onClick={() => void loadVideoModels(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
                 >
                   <RefreshCw className={`h-3 w-3 ${loadingVideoModels ? 'animate-spin' : ''}`} />
                   {loadingVideoModels ? 'Syncing...' : 'Refresh Video Models'}
@@ -1167,7 +1175,7 @@ export function CreateAdPage({
               </div>
 
               {videoCatalogError && (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-[13px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
                   {videoCatalogError}
                 </div>
               )}
@@ -1182,7 +1190,7 @@ export function CreateAdPage({
                   <div className="space-y-3">
                     <div className="grid gap-3 md:grid-cols-12">
                       <div className="space-y-1 md:col-span-6">
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <label className="block text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                           Video Model
                         </label>
                         <select
@@ -1196,7 +1204,7 @@ export function CreateAdPage({
                             }
                             setPlan(null);
                           }}
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-900 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
                         >
                           {videoModels.length === 0 && (
                             <option value={selectedVideoModelId}>{selectedVideoModelId}</option>
@@ -1226,7 +1234,7 @@ export function CreateAdPage({
                       </div>
 
                       <div className="space-y-1 md:col-span-2">
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <label className="block text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                           Resolution
                         </label>
                         <select
@@ -1236,7 +1244,7 @@ export function CreateAdPage({
                             setPlan(null);
                           }}
                           disabled={!currentVm || currentVm.supportedResolutions.length === 0}
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-900 disabled:opacity-50 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900 disabled:opacity-50 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
                         >
                           {currentVm && currentVm.supportedResolutions.length > 0 ? (
                             currentVm.supportedResolutions.map((r) => (
@@ -1251,7 +1259,7 @@ export function CreateAdPage({
                       </div>
 
                       <div className="space-y-1 md:col-span-2">
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <label className="block text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                           Aspect Ratio
                         </label>
                         <select
@@ -1261,7 +1269,7 @@ export function CreateAdPage({
                             setPlan(null);
                           }}
                           disabled={!currentVm || currentVm.supportedAspectRatios.length === 0}
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-900 disabled:opacity-50 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
+                          className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900 disabled:opacity-50 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
                         >
                           {currentVm && currentVm.supportedAspectRatios.length > 0 ? (
                             currentVm.supportedAspectRatios.map((ar) => (
@@ -1276,7 +1284,7 @@ export function CreateAdPage({
                       </div>
 
                       <div className="space-y-1 md:col-span-2">
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        <label className="block text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                           Native Audio
                         </label>
                         <button
@@ -1286,7 +1294,7 @@ export function CreateAdPage({
                             setVideoGenerateAudio((prev) => !prev);
                             setPlan(null);
                           }}
-                          className={`h-10 w-full rounded-xl border px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`h-10 w-full rounded-xl border px-3 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             videoGenerateAudio
                               ? 'border-[#F97316] bg-orange-50 text-[#EA580C] dark:bg-orange-500/15 dark:text-orange-300'
                               : 'border-slate-200 bg-white text-slate-600 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-300'
@@ -1302,7 +1310,7 @@ export function CreateAdPage({
                     </div>
 
                     {currentVm && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 dark:text-slate-400">
                         <span>
                           Durations:{' '}
                           <strong className="font-mono text-slate-800 dark:text-slate-200">
@@ -1324,7 +1332,7 @@ export function CreateAdPage({
                     )}
 
                     {currentVm && !currentVm.compatibleForTextToVideo && (
-                      <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                      <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[13px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
                         <strong>Model Cannot Be Used:</strong> {currentVm.compatibilityReason}
                       </div>
                     )}
@@ -1339,7 +1347,7 @@ export function CreateAdPage({
             <button
               type="button"
               onClick={() => setShowOptionalSection(!showOptionalSection)}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             >
               {showOptionalSection ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               Optional: Design style ({styleId === 'auto' ? 'Auto Style' : ART_STYLE_LIST.find((s) => s.id === styleId)?.name}) & product images ({selectedProductIds.length + referenceImages.length} attached)
@@ -1348,7 +1356,7 @@ export function CreateAdPage({
             {showOptionalSection && (
               <div className="mt-4 grid gap-5 md:grid-cols-2">
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                     Design style (Auto recommended by default)
                   </label>
                   <select
@@ -1366,19 +1374,19 @@ export function CreateAdPage({
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                     Product or reference images (Optional)
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowProductDrawer(true)}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
                     >
                       <Package className="h-4 w-4 text-[#F97316]" />
                       Select Catalog Products ({selectedProductIds.length})
                     </button>
-                    <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5">
+                    <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5">
                       <Upload className="h-4 w-4 text-slate-500" />
                       Upload Photo ({referenceImages.length})
                       <input type="file" accept="image/*" onChange={handleUploadReference} className="hidden" />
@@ -1391,14 +1399,14 @@ export function CreateAdPage({
 
           {/* 5. Primary CTA */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-[13px] text-slate-500 dark:text-slate-400">
               Preview concept, script & estimated cost before any paid generation starts.
             </p>
             <button
               type="submit"
               data-tour-id="tour-generate-btn"
               disabled={planning}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-60"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#C2410C] disabled:opacity-60"
             >
               {planning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
               {planning ? 'Planning Creative Direction...' : 'Generate Advertisement'}
@@ -1411,11 +1419,11 @@ export function CreateAdPage({
       {plan && (
         <section
           data-tour-id="tour-cost-panel"
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-white/10 dark:bg-[#15171C]"
+          className="space-y-5 studio-card p-5 sm:p-7"
         >
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/10">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#F97316]">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-[#F97316]">
                 <Sparkles className="h-4 w-4" />
                 <span>
                   {plan.format === 'reel'
@@ -1423,7 +1431,7 @@ export function CreateAdPage({
                     : 'AI Creative Director Plan Ready'}
                 </span>
                 {plan.storyboardApproved && (
-                  <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono text-[13px] font-bold text-emerald-600 dark:text-emerald-400">
                     · Approved by Owner
                   </span>
                 )}
@@ -1431,7 +1439,7 @@ export function CreateAdPage({
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {plan.campaignName || plan.headline}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[13px] text-slate-500 dark:text-slate-400">
                 Style: {plan.selectedStyleName} · Typography: {plan.typographyRecommendation.headlineFont} · Language: {plan.language}
                 {plan.format === 'reel'
                   ? ` · Est. Duration: ${plan.durationSec}s · Planned Calls: ${plan.plannedGenerationCount ?? 1}`
@@ -1440,7 +1448,7 @@ export function CreateAdPage({
             </div>
 
             <div className="text-right">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Estimated generation cost</p>
+              <p className="text-[13px] text-slate-500 dark:text-slate-400">Estimated generation cost</p>
               <p className="font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                 {plan.costEstimate.pricingAvailable === false || plan.modelSelection.realisticBlockedReason
                   ? 'Not available'
@@ -1449,11 +1457,11 @@ export function CreateAdPage({
               {plan.costEstimate.pricingAvailable !== false &&
                 !plan.modelSelection.realisticBlockedReason &&
                 typeof plan.costEstimate.estimatedCostUsd === 'number' && (
-                  <p className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                  <p className="font-mono text-[13px] text-slate-500 tabular-nums dark:text-slate-400">
                     ~${plan.costEstimate.estimatedCostUsd.toFixed(4)} USD
                   </p>
                 )}
-              <p className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+              <p className="font-mono text-[13px] text-slate-500 tabular-nums dark:text-slate-400">
                 Monthly budget left: ₹{plan.costEstimate.remainingBudgetInr.toFixed(2)} / ₹{plan.costEstimate.monthlyBudgetInr}
               </p>
             </div>
@@ -1461,7 +1469,7 @@ export function CreateAdPage({
 
           {/* Clarification Questions (Only when brief is too brief/ambiguous) */}
           {plan.clarificationQuestions && plan.clarificationQuestions.length > 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-[13px] text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <p className="font-bold">Director Quick Clarifications (Optional — answer via Talk to Director):</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {plan.clarificationQuestions.map((q, i) => (
@@ -1473,7 +1481,7 @@ export function CreateAdPage({
 
           {/* Audio & Lip-Sync Limitation Disclosure (Honest disclosure before paid spend) */}
           {plan.audioLipSyncNote && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-[13px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{plan.audioLipSyncNote}</span>
             </div>
@@ -1482,9 +1490,15 @@ export function CreateAdPage({
           {/* Human Creative Brief + Cost & Engine Transparency */}
           <div className="grid gap-5 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-7">
-              <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">
                 {plan.format === 'reel' ? 'Story Summary & Creative Direction' : 'Creative Concept & Copy'}
               </p>
+              {plan.format !== 'reel' && plan.headline && (
+                <div className="rounded-xl bg-orange-50 p-3.5 dark:bg-orange-500/10">
+                  <p className="font-display text-lg font-bold text-slate-900 dark:text-white">{plan.headline}</p>
+                  {plan.bodyCopy && <p className="text-sm text-slate-700 dark:text-slate-200">{plan.bodyCopy}</p>}
+                </div>
+              )}
               {plan.coreMessage && (
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                   {plan.coreMessage}
@@ -1494,31 +1508,31 @@ export function CreateAdPage({
                 {plan.creativeConcept}
               </p>
               {plan.storyline && (
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                   <strong className="text-slate-900 dark:text-white">Story Summary: </strong>
                   {plan.storyline}
                 </p>
               )}
               {plan.characters && plan.characters.length > 0 && (
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-[13px] text-slate-600 dark:text-slate-400">
                   <strong className="text-slate-800 dark:text-slate-200">Characters: </strong>
                   {plan.characters.join(' · ')}
                 </p>
               )}
               {plan.locations && plan.locations.length > 0 && (
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-[13px] text-slate-600 dark:text-slate-400">
                   <strong className="text-slate-800 dark:text-slate-200">Locations: </strong>
                   {plan.locations.join(' · ')}
                 </p>
               )}
               {plan.musicDirection && (
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-[13px] text-slate-600 dark:text-slate-400">
                   <strong className="text-slate-800 dark:text-slate-200">Music & Audio: </strong>
                   {plan.musicDirection}
                 </p>
               )}
               {plan.voiceoverScript && (
-                <div className="rounded-xl bg-[#F8FAFC] p-3.5 text-xs text-slate-700 dark:bg-[#101114] dark:text-slate-300">
+                <div className="rounded-xl bg-[#F8FAFC] p-3.5 text-[13px] text-slate-700 dark:bg-[#101114] dark:text-slate-300">
                   <strong className="block pb-1 text-slate-900 dark:text-white">
                     Full Script & Dialogues ({plan.language})
                   </strong>
@@ -1528,10 +1542,10 @@ export function CreateAdPage({
             </div>
 
             <div className="space-y-2.5 lg:col-span-5">
-              <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">
                 Selected Models & Cost Transparency
               </p>
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-white/10 dark:bg-[#101114]">
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-[13px] dark:border-white/10 dark:bg-[#101114]">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-600 dark:text-slate-400">Quality Mode</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
@@ -1540,7 +1554,7 @@ export function CreateAdPage({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600 dark:text-slate-400">Text Planning Model</span>
-                  <span className="truncate font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+                  <span className="truncate font-mono text-[13px] font-semibold text-slate-900 dark:text-white">
                     {plan.modelSelection.textModel}{' '}
                     {plan.modelSelection.textModelFree ? '(Free)' : ''}
                   </span>
@@ -1549,13 +1563,13 @@ export function CreateAdPage({
                   <>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-600 dark:text-slate-400">Video Model</span>
-                      <span className="truncate font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+                      <span className="truncate font-mono text-[13px] font-semibold text-slate-900 dark:text-white">
                         {plan.modelSelection.videoModel || 'Not Configured'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-600 dark:text-slate-400">Video Specs</span>
-                      <span className="font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+                      <span className="font-mono text-[13px] font-semibold text-slate-900 dark:text-white">
                         {plan.durationSec}s · {plan.modelSelection.videoResolution || '720p'} ·{' '}
                         {plan.modelSelection.videoAspectRatio || '9:16'}
                       </span>
@@ -1564,7 +1578,7 @@ export function CreateAdPage({
                 ) : (
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-600 dark:text-slate-400">Visual Model</span>
-                    <span className="truncate font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+                    <span className="truncate font-mono text-[13px] font-semibold text-slate-900 dark:text-white">
                       {!plan.modelSelection.imageModel || plan.modelSelection.imageModel === 'none'
                         ? 'Not Configured'
                         : plan.modelSelection.imageModel === 'template-free'
@@ -1595,12 +1609,12 @@ export function CreateAdPage({
                       : `₹${plan.costEstimate.fullAdCostInr.toFixed(2)}`}
                   </span>
                 </div>
-                <p className="border-t border-slate-200 pt-2 text-[11px] leading-relaxed text-slate-500 dark:border-white/10 dark:text-slate-400">
+                <p className="border-t border-slate-200 pt-2 text-[13px] leading-relaxed text-slate-500 dark:border-white/10 dark:text-slate-400">
                   {plan.costEstimate.pricingNote}
                 </p>
                 {plan.format === 'reel' && (
                   <p
-                    className={`text-[11px] leading-relaxed ${
+                    className={`text-[13px] leading-relaxed ${
                       plan.modelSelection.realisticBlockedReason
                         ? 'text-amber-700 dark:text-amber-300'
                         : 'text-emerald-700 dark:text-emerald-400'
@@ -1625,7 +1639,7 @@ export function CreateAdPage({
                       plan.storyboardApproved ? 'Storyboard unlocked for edits.' : 'Storyboard approved!'
                     )
                   }
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-bold transition-colors ${
                     plan.storyboardApproved
                       ? 'bg-emerald-600 text-white'
                       : 'border border-emerald-400 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/40 dark:bg-[#15171C] dark:text-emerald-300'
@@ -1638,7 +1652,7 @@ export function CreateAdPage({
                 <button
                   type="button"
                   onClick={() => setEditingStoryboard((v) => !v)}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold ${
                     editingStoryboard
                       ? 'border-[#F97316] bg-orange-50 text-[#EA580C] dark:bg-orange-500/15'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200'
@@ -1651,14 +1665,14 @@ export function CreateAdPage({
                 <button
                   type="button"
                   onClick={() => onGoToSettings('budget')}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#15171C] dark:text-slate-200"
                 >
                   Change Budget
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold text-slate-500">Change Video Style:</span>
+                <span className="text-[13px] font-semibold text-slate-500">Change Video Style:</span>
                 <select
                   aria-label="Change Video Style"
                   value={plan.selectedStyleId}
@@ -1670,7 +1684,7 @@ export function CreateAdPage({
                       `Switched style to ${ART_STYLE_LIST.find((s) => s.id === nextStyle)?.name || nextStyle} (₹0)`
                     );
                   }}
-                  className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
+                  className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-800 dark:border-white/15 dark:bg-[#15171C] dark:text-white"
                 >
                   {ART_STYLE_LIST.map((st) => (
                     <option key={st.id} value={st.id}>
@@ -1686,10 +1700,10 @@ export function CreateAdPage({
           {plan.scenes && plan.scenes.length > 0 && (
             <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-white/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+                <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">
                   Scene-by-Scene Storyboard ({plan.scenes.length} Scenes · {plan.durationSec}s)
                 </p>
-                <span className="text-xs text-slate-500">{plan.audioDirection}</span>
+                <span className="text-[13px] text-slate-500">{plan.audioDirection}</span>
               </div>
 
               <div className="space-y-2.5">
@@ -1698,16 +1712,16 @@ export function CreateAdPage({
                   return (
                     <div
                       key={sc.sceneNumber}
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs dark:border-white/10 dark:bg-[#101114]"
+                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-[13px] dark:border-white/10 dark:bg-[#101114]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-[#F97316]">
+                          <span className="font-mono text-[13px] font-bold text-[#F97316]">
                             SCENE {sc.sceneNumber} · {sc.durationSec}s
                           </span>
                           <span className="font-semibold text-slate-900 dark:text-white">{sc.title}</span>
                           {sc.emotionalTone && (
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="text-[13px] text-slate-500 dark:text-slate-400">
                               · {sc.emotionalTone}
                             </span>
                           )}
@@ -1715,7 +1729,7 @@ export function CreateAdPage({
                         <button
                           type="button"
                           onClick={() => setExpandedSceneIdx(expandedSceneIdx === idx ? null : idx)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#F97316] dark:text-slate-300"
+                          className="inline-flex items-center gap-1 text-[13px] font-semibold text-slate-600 hover:text-[#F97316] dark:text-slate-300"
                         >
                           {expanded ? 'Hide Prompt Details' : 'Inspect Prompt & Shot'}
                           {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -1738,7 +1752,7 @@ export function CreateAdPage({
                           {editingStoryboard ? (
                             <div className="grid gap-2.5 sm:grid-cols-2">
                               <div>
-                                <label className="block text-[11px] font-semibold text-slate-500">
+                                <label className="block text-[13px] font-semibold text-slate-500">
                                   Scene {sc.sceneNumber} Title
                                 </label>
                                 <input
@@ -1750,11 +1764,11 @@ export function CreateAdPage({
                                       `Updated Scene ${sc.sceneNumber} title (₹0)`
                                     )
                                   }
-                                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#15171C]"
+                                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] dark:border-white/15 dark:bg-[#15171C]"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[11px] font-semibold text-slate-500">
+                                <label className="block text-[13px] font-semibold text-slate-500">
                                   Emotional Tone
                                 </label>
                                 <input
@@ -1766,11 +1780,11 @@ export function CreateAdPage({
                                       `Updated Scene ${sc.sceneNumber} tone (₹0)`
                                     )
                                   }
-                                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#15171C]"
+                                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] dark:border-white/15 dark:bg-[#15171C]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-500">
+                                <label className="block text-[13px] font-semibold text-slate-500">
                                   Dialogue / Voiceover Line ({plan.language})
                                 </label>
                                 <input
@@ -1782,11 +1796,11 @@ export function CreateAdPage({
                                       `Updated Scene ${sc.sceneNumber} dialogue (₹0)`
                                     )
                                   }
-                                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#15171C]"
+                                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] dark:border-white/15 dark:bg-[#15171C]"
                                 />
                               </div>
                               <div className="sm:col-span-2">
-                                <label className="block text-[11px] font-semibold text-slate-500">
+                                <label className="block text-[13px] font-semibold text-slate-500">
                                   Visual / AI Video Prompt
                                 </label>
                                 <textarea
@@ -1798,12 +1812,12 @@ export function CreateAdPage({
                                       `Updated Scene ${sc.sceneNumber} video prompt (₹0)`
                                     )
                                   }
-                                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-white/15 dark:bg-[#15171C]"
+                                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13px] dark:border-white/15 dark:bg-[#15171C]"
                                 />
                               </div>
                             </div>
                           ) : (
-                            <div className="grid gap-1.5 text-[11px] text-slate-600 sm:grid-cols-2 dark:text-slate-400">
+                            <div className="grid gap-1.5 text-[13px] text-slate-600 sm:grid-cols-2 dark:text-slate-400">
                               {sc.sceneObjective && (
                                 <p><strong className="text-slate-800 dark:text-slate-200">Objective:</strong> {sc.sceneObjective}</p>
                               )}
@@ -1826,7 +1840,7 @@ export function CreateAdPage({
                               {sc.negativeConstraints && (
                                 <p><strong className="text-slate-800 dark:text-slate-200">Avoid:</strong> {sc.negativeConstraints}</p>
                               )}
-                              <p className="font-mono text-[11px] text-slate-500 sm:col-span-2">
+                              <p className="font-mono text-[13px] text-slate-500 sm:col-span-2">
                                 <strong className="text-slate-700 dark:text-slate-300">Model Prompt:</strong> {sc.videoPrompt || sc.visualPrompt}
                               </p>
                             </div>
@@ -1844,16 +1858,16 @@ export function CreateAdPage({
           {plan.format === 'reel' && (
             <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-white/10 dark:bg-[#101114]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold tracking-wide text-slate-800 uppercase dark:text-white">
+                <p className="text-[13px] font-bold tracking-wide text-slate-800 uppercase dark:text-white">
                   Talk to Director (Revisions & Feedback · ₹0 AI Credits)
                 </p>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[13px] text-slate-500">
                   Example: “Make scene three more emotional and change the woman&apos;s dialogue”
                 </span>
               </div>
 
               {plan.directorHistory && plan.directorHistory.length > 0 && (
-                <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-white/10 dark:bg-[#15171C]">
+                <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5 text-[13px] dark:border-white/10 dark:bg-[#15171C]">
                   {plan.directorHistory.slice(-6).map((msg) => (
                     <div key={msg.id} className="flex gap-2">
                       <span
@@ -1876,12 +1890,12 @@ export function CreateAdPage({
                     value={directorInput}
                     onChange={(e) => setDirectorInput(e.target.value)}
                     placeholder="Tell AI Director what to refine (e.g. Scene 3 shirt color, Scene 4 Hindi dialogue, lighting)..."
-                    className="h-10 min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-[#F97316] focus:outline-none dark:border-white/15 dark:bg-[#15171C] dark:text-white"
+                    className="h-10 min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-900 focus:border-[#F97316] focus:outline-none dark:border-white/15 dark:bg-[#15171C] dark:text-white"
                   />
                   <button
                     type="submit"
                     disabled={talkingToDirector || !directorInput.trim()}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-[13px] font-bold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
                   >
                     {talkingToDirector ? 'Updating...' : 'Apply Direction'}
                   </button>
@@ -1914,13 +1928,13 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={() => setShowTechnicalPayload((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
               >
                 {showTechnicalPayload ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 {showTechnicalPayload ? 'Hide Technical Model API Payload' : 'Inspect Technical Model API Payload'}
               </button>
               {showTechnicalPayload && (
-                <pre className="mt-2 max-h-48 overflow-auto rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 font-mono text-[11px] text-slate-700 dark:border-white/10 dark:bg-[#101114] dark:text-slate-300">
+                <pre className="mt-2 max-h-48 overflow-auto rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 font-mono text-[13px] text-slate-700 dark:border-white/10 dark:bg-[#101114] dark:text-slate-300">
                   {JSON.stringify(plan.modelSpecificVideoPayload, null, 2)}
                 </pre>
               )}
@@ -1932,7 +1946,7 @@ export function CreateAdPage({
             {(plan.modelSelection.realisticBlockedReason ||
               plan.costEstimate.pricingAvailable === false ||
               (plan.preflightReport && !plan.preflightReport.passed)) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-[13px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
                 <div className="max-w-2xl space-y-1">
                   <p className="font-bold">
                     {plan.modelSelection.realisticBlockedReason
@@ -1950,7 +1964,7 @@ export function CreateAdPage({
                     <button
                       type="button"
                       onClick={() => onGoToSettings('budget')}
-                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-4 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-4 text-[13px] font-bold text-amber-900 hover:bg-amber-100"
                     >
                       Adjust Budget Cap
                     </button>
@@ -1958,7 +1972,7 @@ export function CreateAdPage({
                   <button
                     type="button"
                     onClick={() => void handlePreparePlan(undefined, 'balanced')}
-                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#F97316] px-4 text-xs font-bold text-white hover:bg-orange-600"
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#EA580C] px-4 text-[13px] font-bold text-white hover:bg-[#C2410C]"
                   >
                     Switch to Balanced Motion Video
                   </button>
@@ -1970,7 +1984,7 @@ export function CreateAdPage({
               !plan.modelSelection.realisticBlockedReason &&
               plan.costEstimate.pricingAvailable !== false &&
               (plan.preflightReport?.passed ?? true) && (
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 text-xs text-slate-800 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-slate-200">
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 text-[13px] text-slate-800 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={paidCostApproved}
@@ -2008,7 +2022,7 @@ export function CreateAdPage({
                   type="button"
                   disabled={executing}
                   onClick={() => handleExecute('free-branded')}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                 >
                   <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                   Create Instant Branded {plan.format === 'reel' ? 'Video' : 'Layout'} (₹0)
@@ -2020,7 +2034,7 @@ export function CreateAdPage({
                   type="button"
                   disabled={executing || !paidCostApproved}
                   onClick={() => handleExecute('test-scene')}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-orange-300 bg-orange-50 px-4 text-xs font-bold text-[#EA580C] hover:bg-orange-100 disabled:opacity-50 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-300"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-orange-300 bg-orange-50 px-4 text-[13px] font-bold text-[#EA580C] hover:bg-orange-100 disabled:opacity-50 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-300"
                 >
                   <Play className="h-3.5 w-3.5" />
                   Generate One Test Scene (₹{plan.costEstimate.testSceneCostInr.toFixed(2)})
@@ -2038,7 +2052,7 @@ export function CreateAdPage({
                       (plan.tier !== 'realistic' && plan.modelSelection.imageProvider === 'none' && plan.tier !== 'economy')
                     }
                     onClick={() => handleExecute('full')}
-                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F97316] px-5 text-xs font-bold text-white shadow-sm hover:bg-orange-600 disabled:opacity-50"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#EA580C] px-5 text-[13px] font-bold text-white shadow-sm hover:bg-[#C2410C] disabled:opacity-50"
                   >
                     {executing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                     {executing
@@ -2059,14 +2073,14 @@ export function CreateAdPage({
       {(resultPoster || resultReel) && (
         <section
           data-tour-id="tour-result-actions"
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-white/10 dark:bg-[#15171C]"
+          className="space-y-5 studio-card p-5 sm:p-7"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/10">
             <div>
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {resultPoster ? resultPoster.title : resultReel?.title}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[13px] text-slate-500 dark:text-slate-400">
                 Actual generation spend: <strong className="font-mono">₹{actualCostInr.toFixed(2)}</strong> ·{' '}
                 {resultPoster ? `Format ${resultPoster.size} · Status ${resultPoster.approvalStatus || 'PENDING'}` : `9:16 Commercial · ${resultReel?.scenes.length} Scenes`}
               </p>
@@ -2077,7 +2091,7 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={() => setInlineEditor(resultPoster ? 'poster' : 'reel')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 Edit
@@ -2085,7 +2099,7 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={() => handlePreparePlan()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Regenerate
@@ -2093,7 +2107,7 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={handleSaveCurrent}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
               >
                 <Save className="h-3.5 w-3.5" />
                 Save
@@ -2101,7 +2115,7 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={handleApproveCurrent}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-bold text-white hover:bg-orange-600"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 text-[13px] font-bold text-white hover:bg-[#C2410C]"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Approve
@@ -2109,7 +2123,7 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={onGoToPublish}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-3 text-xs font-semibold text-[#EA580C] hover:bg-orange-100 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-3 text-[13px] font-semibold text-[#EA580C] hover:bg-orange-100 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
               >
                 <Send className="h-3.5 w-3.5" />
                 Publish
@@ -2118,7 +2132,7 @@ export function CreateAdPage({
           </div>
 
           {resultNotice && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{resultNotice}</span>
             </div>
@@ -2134,11 +2148,11 @@ export function CreateAdPage({
               </div>
               <div className="space-y-4 lg:col-span-6">
                 <div>
-                  <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">Headline</p>
+                  <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">Headline</p>
                   <p className="mt-1 text-base font-bold text-slate-900 dark:text-white">{resultPoster.headline}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">Body & CTA</p>
+                  <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">Body & CTA</p>
                   <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{resultPoster.bodyText}</p>
                   <p className="mt-1 font-semibold text-[#F97316]">{resultPoster.ctaText}</p>
                 </div>
@@ -2146,10 +2160,10 @@ export function CreateAdPage({
                 {/* One-Click Zero-Cost Format Repurposing */}
                 <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 dark:border-white/10 dark:bg-[#101114]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
                       One-Click Repurpose Across Channels
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-emerald-600">₹0 AI Cost</span>
+                    <span className="font-mono text-[13px] font-semibold text-emerald-600">₹0 AI Cost</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {(
@@ -2167,7 +2181,7 @@ export function CreateAdPage({
                         type="button"
                         disabled={repurposingTarget !== null}
                         onClick={() => void handleRepurposePoster(preset.id)}
-                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                        className={`rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
                           preset.id === 'all'
                             ? 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900'
                             : 'border border-slate-200 bg-white text-slate-700 hover:border-[#F97316] dark:border-white/15 dark:bg-white/5 dark:text-slate-200'
@@ -2182,7 +2196,7 @@ export function CreateAdPage({
                 <button
                   type="button"
                   onClick={onGoToCreations}
-                  className="text-xs font-semibold text-slate-600 underline underline-offset-2 hover:text-[#F97316] dark:text-slate-400"
+                  className="text-[13px] font-semibold text-slate-600 underline underline-offset-2 hover:text-[#F97316] dark:text-slate-400"
                 >
                   View inside My Creations →
                 </button>
@@ -2202,20 +2216,20 @@ export function CreateAdPage({
                     className="aspect-[9/16] max-h-[420px] rounded-xl bg-black shadow-md"
                   />
                 ) : resultReel.videoProvider === 'openrouter' ? (
-                  <div className="flex aspect-[9/16] w-full max-w-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white p-5 text-center dark:border-white/10 dark:bg-[#15171C]">
+                  <div className="flex aspect-[9/16] w-full max-w-[260px] flex-col items-center justify-center gap-3 studio-card p-5 text-center">
                     <RefreshCw
                       className={`h-8 w-8 text-[#F97316] ${resultReel.renderStatus === 'RENDERING' ? 'animate-spin' : ''}`}
                     />
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                      <p className="text-[13px] font-bold text-slate-900 dark:text-white">
                         {resultReel.renderStatus === 'FAILED'
                           ? 'OpenRouter Video Failed'
                           : 'Generating Realistic AI Video'}
                       </p>
-                      <p className="font-mono text-[11px] text-slate-500">
+                      <p className="font-mono text-[13px] text-slate-500">
                         {resultReel.videoModel} · Status: {resultReel.videoJobStatus || resultReel.renderStatus}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[13px] text-slate-500">
                         {resultReel.videoJobError || resultReel.renderStageMessage}
                       </p>
                     </div>
@@ -2237,7 +2251,7 @@ export function CreateAdPage({
                         type="button"
                         disabled={pollingVideoStatus}
                         onClick={() => void handleRefreshVideoStatus()}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 text-[#F97316] ${pollingVideoStatus ? 'animate-spin' : ''}`} />
                         {pollingVideoStatus ? 'Checking...' : 'Check Video Status'}
@@ -2248,7 +2262,7 @@ export function CreateAdPage({
                       type="button"
                       disabled={renderingVideo}
                       onClick={handleRenderMp4}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
                     >
                       <Clapperboard className="h-3.5 w-3.5 text-[#F97316]" />
                       {renderingVideo ? 'Rendering MP4...' : resultReel.renderedVideoUrl ? 'Re-render MP4' : 'Render Playable MP4'}
@@ -2258,7 +2272,7 @@ export function CreateAdPage({
                     <button
                       type="button"
                       onClick={() => downloadReelMp4(resultReel.id, `${resultReel.title || 'balaji-reel'}.mp4`)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white dark:bg-white dark:text-slate-900"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-[13px] font-semibold text-white dark:bg-white dark:text-slate-900"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Download MP4
@@ -2269,12 +2283,12 @@ export function CreateAdPage({
 
               <div className="space-y-3 lg:col-span-7">
                 {resultReel.videoProvider === 'openrouter' ? (
-                  <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-white/10 dark:bg-[#101114]">
+                  <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-[13px] dark:border-white/10 dark:bg-[#101114]">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5 dark:border-white/10">
                       <span className="font-bold text-slate-900 dark:text-white">
                         OpenRouter Generative AI Video Job
                       </span>
-                      <span className="font-mono text-[11px] text-[#F97316]">
+                      <span className="font-mono text-[13px] text-[#F97316]">
                         {resultReel.videoJobStatus || resultReel.renderStatus}
                       </span>
                     </div>
@@ -2312,7 +2326,7 @@ export function CreateAdPage({
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+                      <p className="text-[13px] font-bold tracking-wide text-slate-500 uppercase">
                         Scenes ({resultReel.scenes.length}) — Regenerate Any Scene Individually
                       </p>
                     </div>
@@ -2320,7 +2334,7 @@ export function CreateAdPage({
                       {resultReel.scenes.map((sc, idx) => (
                         <div
                           key={sc.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs dark:border-white/10"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-[13px] dark:border-white/10"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             {sc.backdropImageUrl || sc.mediaUrl ? (
@@ -2345,7 +2359,7 @@ export function CreateAdPage({
                             type="button"
                             disabled={regeneratingSceneIdx === idx}
                             onClick={() => handleRegenerateSingleScene(idx)}
-                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200"
+                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200"
                           >
                             <RefreshCw className={`h-3 w-3 ${regeneratingSceneIdx === idx ? 'animate-spin' : ''}`} />
                             Regenerate Scene
@@ -2370,7 +2384,7 @@ export function CreateAdPage({
                 <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                   Attach Authentic Store Products (Max 3)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   Prices and packaging photos stay 100% authentic from your synced Supabase catalog.
                 </p>
               </div>
@@ -2411,8 +2425,8 @@ export function CreateAdPage({
                       className="h-11 w-11 shrink-0 rounded-lg bg-white object-contain p-1"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{p.name}</p>
-                      <p className="font-mono text-[11px] text-slate-500">
+                      <p className="truncate text-[13px] font-semibold text-slate-900 dark:text-white">{p.name}</p>
+                      <p className="font-mono text-[13px] text-slate-500">
                         ₹{p.price} / {p.unit}
                       </p>
                     </div>
@@ -2425,7 +2439,7 @@ export function CreateAdPage({
               <button
                 type="button"
                 onClick={() => setShowProductDrawer(false)}
-                className="rounded-xl bg-[#F97316] px-5 py-2 text-xs font-bold text-white"
+                className="rounded-xl bg-[#EA580C] px-5 py-2 text-[13px] font-bold text-white"
               >
                 Done ({selectedProductIds.length} Selected)
               </button>

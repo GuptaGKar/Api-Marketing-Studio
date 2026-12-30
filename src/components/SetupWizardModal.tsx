@@ -105,7 +105,7 @@ export function SetupWizardModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-[#15171C]">
+      <div className="w-full max-w-2xl overflow-hidden studio-card shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-white/10">
           <div>
             <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
@@ -273,7 +273,7 @@ export function SetupWizardModal({
                   type="button"
                   onClick={testGemini}
                   disabled={busy || !geminiConfigured}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#C2410C] disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {busy ? 'Testing...' : 'Run Generation Test'}
@@ -329,7 +329,7 @@ export function SetupWizardModal({
             <button
               type="button"
               onClick={() => setStep((s) => s + 1)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C2410C]"
             >
               Next Step <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -338,7 +338,7 @@ export function SetupWizardModal({
               type="button"
               onClick={finishSetup}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] px-5 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#C2410C]"
             >
               <Check className="h-4 w-4" />
               {busy ? 'Saving...' : 'Launch Studio Dashboard'}

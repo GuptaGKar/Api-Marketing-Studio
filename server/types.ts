@@ -388,6 +388,12 @@ export interface ReelScene {
   extraProductIds?: string[];
   extraMediaUrls?: string[];
   backdropImageUrl?: string;
+  /** Character shown (and speaking) in this scene. Art lives in .studio-data/characters. */
+  characterId?: string;
+  /** Moments (seconds from scene start) when the speaking character's mouth is open. */
+  mouthOpen?: Array<[number, number]>;
+  /** AI-generated picture or clip that fills the frame. File name inside .studio-data/media. */
+  plate?: { image?: string; clip?: string };
 }
 
 export interface ReelProject {
@@ -398,6 +404,8 @@ export interface ReelProject {
   briefPrompt?: string;
   visualStyle?: ReelVisualStyleId;
   resolvedVisualStyle?: Exclude<ReelVisualStyleId, 'auto'>;
+  /** 'kit' = the bright Autopilot design with a talking presenter. */
+  look?: 'kit';
   hookLine?: string;
   voiceoverScript?: string;
   caption?: string;
@@ -500,9 +508,9 @@ export interface TrackingEvent {
 export interface AiUsageRecord {
   id: string;
   timestamp: string;
-  provider?: AiImageProviderId | 'gemini' | 'qwen' | 'openrouter' | 'local';
+  provider?: AiImageProviderId | 'vaaya' | 'gemini' | 'qwen' | 'openrouter' | 'local' | 'claude';
   model: string;
-  operation: 'campaign_text' | 'element_regen' | 'poster_image' | 'reel_script' | 'tts_audio' | 'video_generation';
+  operation: 'kit_script' | 'campaign_text' | 'element_regen' | 'poster_image' | 'reel_script' | 'tts_audio' | 'video_generation';
   status?: 'SUCCESS' | 'FAILED' | 'CACHED' | 'UNCERTAIN';
   isRegeneration?: boolean;
   errorMessage?: string;
@@ -611,6 +619,8 @@ export interface MetaIntegrationState {
   tokenExpiresAt?: string;
   scopes: string[];
   lastError?: string;
+  /** Every Facebook Page the signed-in user can publish to (tokens stay in the server vault). */
+  availablePages?: Array<{ id: string; name: string; instagramUsername?: string }>;
 }
 
 export interface N8nIntegrationState {
@@ -637,6 +647,9 @@ export interface WhatsAppOptInContact {
   optedIn: boolean;
   consentSource: string;
   consentedAt: string;
+  /** Full number for Cloud API sends. Server-side only: stripped from every API response. */
+  phoneE164?: string;
+  canReceive?: boolean;
 }
 
 export interface SavedVideoBrief {
@@ -671,6 +684,19 @@ export interface StudioDatabase {
   whatsappContacts: WhatsAppOptInContact[];
   auditLogs: AuditEntry[];
   cachedBackgrounds?: CachedBackgroundAsset[];
+  brandBrain?: BrandBrain;
+  characters?: StudioCharacter[];
+  kits?: MarketingKit[];
+  weeklyAutopilot?: WeeklyAutopilotSettings;
+  weekPlan?: WeekPlan;
+  modelChoices?: Partial<ModelChoices>;
+  /** The last picture and video model used for each kind of AI video, so 3D and realistic can have their own. */
+  modelsByStyle?: Partial<Record<VisualStyle, Partial<Pick<ModelChoices, 'image' | 'video'>>>>;
+  /** A model of its own for one kind of work. What is not listed here uses the default writer. */
+  modelsByTask?: Partial<Record<ModelTask, ModelChoice>>;
+  /** Offer the owner's own Claude sign-in as a writer. Off unless they switch it on. */
+  useClaudePlan?: boolean;
+  promptLessons?: PromptLesson[];
 }
 
 export type GenerationQualityTier = 'economy' | 'balanced' | 'premium' | 'realistic';
@@ -848,7 +874,7 @@ export interface CreativeDirectorPlan {
     textProvider: 'openrouter' | 'gemini' | 'local';
     textModel: string;
     textModelFree: boolean;
-    imageProvider: 'openrouter' | 'qwen' | 'gemini' | 'none';
+    imageProvider: 'openrouter' | 'vaaya' | 'qwen' | 'gemini' | 'none';
     imageModel: string;
     imageModelFree: boolean;
     audioModel?: string;
@@ -990,5 +1016,323 @@ export interface PostGenReviewReport {
   defectiveSceneIndices: number[];
 }
 
+/* ------------------------------------------------------------------ */
+/* Autopilot: brand memory, characters and idea-to-publish kits         */
+/* ------------------------------------------------------------------ */
 
+export interface BrandBrain {
+  about: string;
+  audience: string;
+  tone: string;
+  language: LanguageOption;
+  sellingPoints: string[];
+  appFeatures: string[];
+  /** Offers the owner has confirmed. Only these and catalogue prices may appear in content. */
+  offers: string[];
+  always: string[];
+  never: string[];
+  hashtags: string[];
+  /** Learned from the owner's change requests ("remember this"). */
+  preferences: Array<{ id: string; text: string; createdAt: string }>;
+  /** The owner has checked phone, address and links. Until then template sample values are never printed. */
+  contactsConfirmed: boolean;
+  /** Empty until the owner saves the page once. */
+  updatedAt: string;
+}
 
+export interface CharacterLook {
+  skin: string;
+  hair: string;
+  hairStyle: 'short' | 'bun' | 'long' | 'bald' | 'curly' | 'turban' | 'dupatta';
+  outfit: string;
+  outfitStyle: 'shirt' | 'kurta' | 'saree' | 'apron' | 'tshirt' | 'delivery';
+  accent: string;
+  glasses?: boolean;
+  moustache?: boolean;
+  bindi?: boolean;
+  cap?: boolean;
+}
+
+export type CharacterKind = 'cartoon' | '3d' | 'realistic' | 'illustration';
+
+export interface StudioCharacter {
+  id: string;
+  name: string;
+  role: string;
+  personality: string;
+  /** How the person looks to a photographer: face, build, hair, clothes. Used by every AI picture instead of the drawing settings. */
+  appearance?: string;
+  gender: 'female' | 'male';
+  ageGroup: 'child' | 'young' | 'adult' | 'senior';
+  look: CharacterLook;
+  voiceId: string;
+  voiceSpeed: number;
+  /** Voice picked for each paid voice model, keyed by model id. */
+  modelVoices?: Record<string, string>;
+  /** Which shelf the character is on. The same person can have a version on each. */
+  kind?: CharacterKind;
+  /** 'illustrated' is drawn locally for free; 'image' is an uploaded or AI-generated portrait. */
+  artType: 'illustrated' | 'image';
+  artVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type KitFormat = 'reel' | 'post' | 'story' | 'whatsapp';
+export type KitStatus =
+  | 'WRITING'
+  | 'SCRIPT_READY'
+  | 'PRODUCING'
+  | 'AWAITING_APPROVAL'
+  | 'SCHEDULED'
+  | 'PUBLISHING'
+  | 'PUBLISHED'
+  | 'PARTLY_PUBLISHED'
+  | 'NEEDS_ATTENTION'
+  | 'FAILED'
+  | 'REJECTED';
+
+export interface KitScene {
+  characterId?: string;
+  productId?: string;
+  /** Shown big on screen. */
+  onScreenText: string;
+  subText: string;
+  /** Caption burned under the video. */
+  subtitle: string;
+  /** What the voice reads. Devanagari for Hindi and Hinglish so it is pronounced correctly. */
+  spoken: string;
+  /** What the camera sees. The studio turns this into the exact prompt for the chosen model. */
+  direction: SceneDirection;
+  /** Used only by the 3D cartoon: which set, face and prop to draw. */
+  stage?: SceneStage;
+}
+
+export interface SceneStage {
+  place: 'kitchen' | 'lane' | 'shop' | 'courtyard' | 'road' | 'market';
+  mood: 'joy' | 'happy' | 'worry' | 'shock' | 'angry' | 'deadpan' | 'sly';
+  holds: 'none' | 'phone' | 'parchi' | 'bag' | 'two bags' | 'bag and stick' | 'atta sack' | 'cup' | 'thali' | 'stick' | 'belan' | 'empty box';
+  /** Someone uses the app here. The first such scene is followed by the real app screen. */
+  app: boolean;
+  /** Explains the app here: real screens of one feature, with a finger doing the taps, while the character talks. */
+  demo?: 'parchi' | 'list-open' | 'list-write' | 'list-found' | 'list-add' | 'list-again';
+  /** Which corner of the market is seen. Left out, the corners take turns. */
+  spot?: 'jam' | 'line' | 'busy';
+  /** The character who is seen while somebody else tells the story, or 'nobody' to show only the place. */
+  onScreen?: string;
+  walk?: boolean;
+}
+
+export interface SceneDirection {
+  /** One visible action, written so that someone who never read the script could film it. */
+  action: string;
+  shot: 'close-up' | 'medium' | 'wide' | 'over-the-shoulder' | 'top-down';
+  camera: 'locked' | 'slow push in' | 'slow pull back' | 'gentle pan' | 'handheld follow';
+  emotion: string;
+  /** How the line is said: pace, energy, where to pause. */
+  delivery: string;
+}
+
+export interface KitContent {
+  title: string;
+  hook: string;
+  /** The one place, time of day and light shared by every shot, so the reel looks like a single film. */
+  world: string;
+  scenes: KitScene[];
+  caption: string;
+  hashtags: string[];
+  post: { headline: string; subheadline: string; body: string; cta: string; productId?: string };
+  story: { headline: string; body: string; cta: string };
+  whatsappMessage: string;
+}
+
+export type ModelStep = 'script' | 'image' | 'video' | 'voice';
+export type ModelProvider = 'claude-subscription' | 'claude-api' | 'gemini' | 'openrouter' | 'vaaya' | 'qwen' | 'local';
+
+export interface ModelChoice {
+  provider: ModelProvider;
+  /** Empty means the provider's own default. */
+  model: string;
+  /** Video only: '720p', '1080p', '4K'... as the model names it. Empty means the studio's usual quality. */
+  quality?: string;
+}
+
+export type ModelChoices = Record<ModelStep, ModelChoice>;
+
+/** Every job in the studio that can have its own AI model. */
+export type ModelTask = 'character' | 'story' | 'advice' | 'script' | 'week' | 'film' | 'poster' | 'poster-picture';
+
+/**
+ * How the reel is made. 'cartoon-3d' and 'animated' are drawn on this computer for free, 'ai-images' and
+ * 'ai-video' use the owner's picture and video models, and 'own-film' is a finished video that only needs words.
+ */
+export type VisualMode = 'cartoon-3d' | 'animated' | 'ai-images' | 'ai-video' | 'own-film';
+export type CartoonLook = 'game';
+export type VisualStyle = 'real-photo' | '3d-animated' | 'flat-illustration';
+
+/** The exact text handed to a model, visible to the owner and editable before any money is spent. */
+export interface KitPrompt {
+  key: string;
+  step: Exclude<ModelStep, 'script'>;
+  label: string;
+  sceneIndex: number;
+  text: string;
+  edited: boolean;
+}
+
+export interface ReadinessItem {
+  level: 'stop' | 'improve' | 'good';
+  area: 'business' | 'products' | 'characters' | 'idea' | 'models' | 'budget';
+  message: string;
+  /** The model step this belongs to, so an earlier step can still be made. */
+  step?: ModelStep;
+}
+
+export interface CostLine {
+  step: ModelStep;
+  label: string;
+  /** null = the provider does not publish a price we can calculate in advance. */
+  inr: number | null;
+}
+
+export interface PromptLesson {
+  id: string;
+  step: ModelStep;
+  /** Empty applies to every model of that step. */
+  model: string;
+  verdict: 'keep' | 'avoid';
+  text: string;
+  createdAt: string;
+}
+
+export type KitPlacement = 'reel' | 'feed' | 'story' | 'message';
+
+export interface KitTarget {
+  platform: 'instagram' | 'facebook' | 'whatsapp';
+  placement: KitPlacement;
+}
+
+export interface KitDelivery extends KitTarget {
+  status: 'PENDING' | 'SENDING' | 'PUBLISHED' | 'FAILED' | 'UNKNOWN' | 'MANUAL';
+  postId?: string;
+  permalink?: string;
+  error?: string;
+  attempts: number;
+  sentCount?: number;
+  failedCount?: number;
+  /** WhatsApp contacts already served, so a retry never messages someone twice. */
+  sentTo?: string[];
+  updatedAt: string;
+}
+
+export interface KitSceneAssets {
+  image?: string;
+  imageKey?: string;
+  clip?: string;
+  clipKey?: string;
+  /** A picture that was asked for on its own, instead of the frame from the storyboard sheet. */
+  solo?: boolean;
+  /** Cartoon only: a quick drawing of the scene, to check it before the film is made. */
+  preview?: string;
+  previewKey?: string;
+  /** The owner's own recording of this line. It is used instead of the AI voice. */
+  ownVoice?: { file: string; text: string; seconds: number };
+  /** A paid video job that was sent but not collected yet. Survives a restart. */
+  clipJob?: { id: string; url: string; key: string; model: string; usd: number };
+}
+
+export interface MarketingKit {
+  id: string;
+  idea: string;
+  source: 'owner' | 'weekly' | 'film';
+  language: LanguageOption;
+  formats: KitFormat[];
+  characterIds: string[];
+  productIds: string[];
+  visualMode: VisualMode;
+  visualStyle: VisualStyle;
+  /** The 3D cartoon can also be played as a video game, with hearts, levels and power-ups. */
+  look?: CartoonLook;
+  /** The length the owner asked for, in seconds. */
+  lengthSec?: number;
+  /** 'sheet' buys all frames as one picture; otherwise each scene has its own. */
+  frames?: 'sheet';
+  /** Which steps are done, scene by scene. */
+  ready?: { frames: boolean[]; voices: boolean[] };
+  status: KitStatus;
+  progress: number;
+  message: string;
+  error?: string;
+  /** The exact model that answered, as reported by the provider. */
+  engine?: string;
+  /** Models this kit was made with. Fixed when the kit is created. */
+  models: ModelChoices;
+  prompts: KitPrompt[];
+  readiness: ReadinessItem[];
+  cost: { lines: CostLine[]; approvedInr: number; spentInr: number };
+  content?: KitContent;
+  /** Problems the owner must fix before approving, such as a price that is not in the catalogue. */
+  issues: string[];
+  /** Useful to know, but does not block approval. */
+  notes: string[];
+  priceSnapshot: Record<string, number>;
+  assets: {
+    reelId?: string;
+    reelFile?: string;
+    reelDurationSec?: number;
+    postFile?: string;
+    storyFile?: string;
+    voiceNote?: string;
+    /** The one picture that holds every frame. */
+    sheet?: { file: string; key: string };
+    /** Paid results per scene, kept with the prompt that made them so nothing is bought twice. */
+    scenes: KitSceneAssets[];
+    /** Fingerprint of everything visible or audible; a caption edit does not need a new render. */
+    renderKey?: string;
+  };
+  rating?: { verdict: 'keep' | 'avoid'; note: string };
+  /** Fingerprint of the copy AND the rendered files. Approval is tied to it. */
+  contentHash?: string;
+  approvedHash?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  targets: KitTarget[];
+  scheduledAtUtc?: string;
+  deliveries: KitDelivery[];
+  aiDisclosure: boolean;
+  feedback: Array<{ text: string; at: string }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One film of the planned week. Day and hour are Indian time. */
+export interface WeekSlot {
+  id: string;
+  date: string;
+  hour: number;
+  title: string;
+  idea: string;
+  characterIds: string[];
+  productIds: string[];
+  look?: CartoonLook;
+  /** The piece made from it. */
+  kitId?: string;
+}
+
+export interface WeekPlan {
+  createdAt: string;
+  slots: WeekSlot[];
+}
+
+export interface WeeklyAutopilotSettings {
+  enabled: boolean;
+  /** 0 = Sunday ... 6 = Saturday, in Asia/Kolkata. */
+  days: number[];
+  /** Hour (0-23, Asia/Kolkata) at which the draft is prepared. */
+  hour: number;
+  language?: LanguageOption;
+  formats: KitFormat[];
+  characterIds: string[];
+  topics: string[];
+  lastRunDate?: string;
+}

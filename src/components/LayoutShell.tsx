@@ -1,15 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bot,
   ChevronLeft,
   ChevronRight,
-  Compass,
+  CircleHelp,
   FolderHeart,
+  Image,
   LogOut,
   Moon,
+  Plug,
   Send,
   Settings,
   Sparkles,
+  Store,
   Sun,
+  Users,
 } from 'lucide-react';
 import type { BrandSettings, PrimaryNavSection, StudioSessionInfo } from '../types/studio';
 
@@ -21,36 +26,20 @@ interface PrimaryNavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
+/** The order the owner asked for: make it, look after it, then set it up. */
 export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
-  {
-    id: 'create-ad',
-    label: 'Create Ad',
-    subtitle: 'AI Creative Director for posters, ads & realistic reels',
-    tourId: 'tour-nav-create',
-    icon: Sparkles,
-  },
-  {
-    id: 'creations',
-    label: 'My Creations',
-    subtitle: 'All posters, videos, carousels, stories & saved drafts',
-    tourId: 'tour-nav-creations',
-    icon: FolderHeart,
-  },
-  {
-    id: 'publish',
-    label: 'Publish',
-    subtitle: 'Approval, scheduling, Instagram & Facebook publishing',
-    tourId: 'tour-nav-publish',
-    icon: Send,
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    subtitle: 'Business details, AI providers, integrations, budget & tools',
-    tourId: 'tour-nav-settings',
-    icon: Settings,
-  },
+  { id: 'autopilot', label: 'Autopilot', subtitle: 'From an idea to a film that is ready to publish', tourId: 'tour-nav-autopilot', icon: Sparkles },
+  { id: 'characters', label: 'Characters', subtitle: 'The faces and voices of your brand', tourId: 'tour-nav-characters', icon: Users },
+  { id: 'create-ad', label: 'Poster Editor', subtitle: 'Posters, product ads, stories and carousels', tourId: 'tour-nav-create', icon: Image },
+  { id: 'creations', label: 'My Creations', subtitle: 'Everything you have made, in one place', tourId: 'tour-nav-creations', icon: FolderHeart },
+  { id: 'publish', label: 'Publish', subtitle: 'Approve, schedule and post to Instagram and Facebook', tourId: 'tour-nav-publish', icon: Send },
+  { id: 'business', label: 'My Business', subtitle: 'The facts, offers and preferences every model works from', tourId: 'tour-nav-business', icon: Store },
+  { id: 'models', label: 'AI Models', subtitle: 'Choose who writes, draws, films and speaks', tourId: 'tour-nav-models', icon: Bot },
+  { id: 'connections', label: 'Connections', subtitle: 'Keys, Facebook, Instagram and WhatsApp', tourId: 'tour-nav-connections', icon: Plug },
+  { id: 'settings', label: 'Settings', subtitle: 'Setup help, shop details, budget and extra tools', tourId: 'tour-nav-settings', icon: Settings },
 ];
+/** Reached from "How to use" at the top, so it has a title but no place in the menu. */
+const GUIDE_ITEM: PrimaryNavItem = { id: 'guide', label: 'How to use the studio', subtitle: 'The full tour, and every step', tourId: 'tour-help-sidebar', icon: CircleHelp };
 
 interface LayoutShellProps {
   activeSection: PrimaryNavSection;
@@ -83,20 +72,28 @@ export function LayoutShell({
 }: LayoutShellProps) {
   const [collapsed, setCollapsed] = useState(false);
 
-  const activeItem = PRIMARY_NAV_ITEMS.find((n) => n.id === activeSection) || PRIMARY_NAV_ITEMS[0];
+  const activeItem = [...PRIMARY_NAV_ITEMS, GUIDE_ITEM].find((n) => n.id === activeSection) || PRIMARY_NAV_ITEMS[0];
+  const ActiveIcon = activeItem.icon;
+  // On a phone the page you are on is always visible in the bottom bar.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const now = bar.current?.querySelector<HTMLElement>('[aria-current]');
+    if (now && bar.current) bar.current.scrollTo({ left: now.offsetLeft - (bar.current.clientWidth - now.clientWidth) / 2, behavior: 'smooth' });
+    window.scrollTo(0, 0);
+  }, [activeSection]);
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] text-[#1F2937] dark:bg-[#101114] dark:text-slate-100">
-      {/* Desktop Sidebar — Clean 4-item Navigation */}
+      {/* Sidebar on a computer */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 dark:border-white/10 dark:bg-[#15171C] lg:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col self-start border-r border-slate-200 bg-white transition-all duration-200 dark:border-white/10 dark:bg-[#15171C] lg:flex ${
           collapsed ? 'w-[76px]' : 'w-[244px]'
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4 dark:border-white/10">
           <button
             type="button"
-            onClick={() => onSelectSection('create-ad')}
+            onClick={() => onSelectSection('autopilot')}
             className="flex min-w-0 items-center gap-2.5 text-left"
           >
             {brandSettings.logoDataUrl ? (
@@ -135,20 +132,22 @@ export function LayoutShell({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 p-3" aria-label="Primary navigation">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3" aria-label="Primary navigation">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
             return (
+              <React.Fragment key={item.id}>
+              {item.id === 'business' && <div className="!my-3 border-t border-slate-200 dark:border-white/10" />}
               <button
-                key={item.id}
                 type="button"
                 data-tour-id={item.tourId}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => onSelectSection(item.id)}
                 title={collapsed ? item.label : undefined}
-                className={`group flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
+                className={`group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] ${
                   active
-                    ? 'bg-orange-50 text-[#EA580C] dark:bg-orange-500/15 dark:text-orange-400'
+                    ? 'bg-orange-50 text-[#C2410C] dark:bg-orange-500/15 dark:text-orange-300'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
                 }`}
               >
@@ -164,23 +163,12 @@ export function LayoutShell({
                   </span>
                 )}
               </button>
+              </React.Fragment>
             );
           })}
         </nav>
 
         <div className="space-y-2 border-t border-slate-200 p-3 dark:border-white/10">
-          {!collapsed && (
-            <button
-              type="button"
-              data-tour-id="tour-help-sidebar"
-              onClick={onOpenGuide}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:border-orange-300 hover:bg-orange-50/50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
-            >
-              <Compass className="h-4 w-4 shrink-0 text-[#F97316]" />
-              <span className="truncate">How to Use Studio</span>
-            </button>
-          )}
-
           {!collapsed ? (
             <div className="flex items-center justify-between gap-2 px-1 pt-1">
               <div className="min-w-0">
@@ -210,14 +198,14 @@ export function LayoutShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-white/10 dark:bg-[#15171C]/95 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F97316] text-xs font-bold text-white lg:hidden">
-              {brandSettings.logoText?.slice(0, 1) || 'B'}
+            <div aria-hidden className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#C2410C] dark:bg-orange-500/20 dark:text-orange-300 sm:flex">
+              <ActiveIcon className="h-[18px] w-[18px]" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display truncate text-base font-bold text-slate-900 dark:text-white">
+              <h1 className="font-display truncate text-base font-bold tracking-tight text-slate-900 dark:text-white sm:text-lg">
                 {activeItem.label}
               </h1>
               <p className="hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block">
@@ -231,17 +219,18 @@ export function LayoutShell({
               type="button"
               data-tour-id="tour-help-btn"
               onClick={onOpenGuide}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-orange-300 hover:bg-orange-50/50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-orange-100 px-3.5 text-sm font-semibold text-[#9A3412] transition-colors hover:bg-orange-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-orange-500/20 dark:text-orange-200 dark:hover:bg-orange-500/30"
             >
-              <Compass className="h-4 w-4 text-[#F97316]" />
-              <span>How to Use</span>
+              <CircleHelp className="h-4 w-4" />
+              <span>How to use</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleDarkMode}
-              aria-label="Toggle color theme"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+              aria-label={darkMode ? 'Switch to the light look' : 'Switch to the dark look'}
+              data-theme-toggle
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -250,7 +239,7 @@ export function LayoutShell({
               type="button"
               onClick={onLogout}
               aria-label="Sign out"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10 lg:hidden"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -277,10 +266,11 @@ export function LayoutShell({
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar — 4 Primary Sections */}
+      {/* Bottom bar on a phone */}
       <nav
+        ref={bar}
         aria-label="Mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-[#15171C]/95 lg:hidden"
+        className="no-scrollbar fixed right-0 bottom-0 left-0 z-40 flex overflow-x-auto border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgb(15_23_42/0.25)] dark:border-white/10 dark:bg-[#15171C] lg:hidden"
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -289,19 +279,16 @@ export function LayoutShell({
             <button
               key={item.id}
               type="button"
+              aria-current={active ? 'page' : undefined}
               onClick={() => onSelectSection(item.id)}
-              className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
-                active
-                  ? 'text-[#F97316]'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
+              className={`relative flex min-w-[82px] flex-1 flex-col items-center gap-1 px-1 pt-2 pb-2.5 text-xs font-semibold ${active ? 'text-[#C2410C] dark:text-orange-300' : 'text-slate-600 dark:text-slate-400'}`}
             >
-              <Icon className="h-[18px] w-[18px]" />
-              <span className="truncate">{item.label}</span>
+              <span className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${active ? 'bg-orange-100 dark:bg-orange-500/20' : ''}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="whitespace-nowrap">{item.label}</span>
               {item.id === 'publish' && pendingApprovalCount > 0 && (
-                <span className="absolute top-1.5 right-4 font-mono text-[10px] font-bold text-[#F97316]">
-                  {pendingApprovalCount}
-                </span>
+                <span className="absolute top-1 right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#EA580C] px-1 text-[11px] font-bold tabular-nums text-white">{pendingApprovalCount}</span>
               )}
             </button>
           );

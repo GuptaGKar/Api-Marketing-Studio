@@ -21,6 +21,7 @@ import {
 import { apiFetch } from '../lib/api';
 import { downloadReelMp4 } from '../lib/downloadReel';
 import type { PosterDesign, ReelProject, RepurposeTargetPreset, StudioStatePayload } from '../types/studio';
+import { PosterThumb, ReelThumb } from './CreationThumb';
 import { PosterCanvas } from './PosterCanvas';
 import { PosterStudioPage } from './PosterStudioPage';
 import { ReelMotionPreview } from './ReelMotionPreview';
@@ -163,16 +164,16 @@ export function MyCreationsPage({
   if (editingTarget?.kind === 'poster') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="flex items-center justify-between studio-card px-4 py-3">
           <button
             type="button"
             onClick={() => setEditingTarget(null)}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to My Creations
           </button>
-          <span className="text-xs text-slate-500">Full Poster Editor</span>
+          <span className="text-[13px] text-slate-500">Full Poster Editor</span>
         </div>
         <PosterStudioPage
           state={state}
@@ -190,16 +191,16 @@ export function MyCreationsPage({
   if (editingTarget?.kind === 'reel') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="flex items-center justify-between studio-card px-4 py-3">
           <button
             type="button"
             onClick={() => setEditingTarget(null)}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 hover:text-[#F97316] dark:text-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to My Creations
           </button>
-          <span className="text-xs text-slate-500">Full Reel Director</span>
+          <span className="text-[13px] text-slate-500">Full Reel Director</span>
         </div>
         <ReelStudioPage state={state} onRefreshState={onRefreshState} onToast={onToast} />
       </div>
@@ -373,7 +374,7 @@ export function MyCreationsPage({
         <button
           type="button"
           onClick={onGoToCreate}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F97316] px-4 text-xs font-bold text-white shadow-sm hover:bg-orange-600"
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#EA580C] px-4 text-[13px] font-bold text-white shadow-sm hover:bg-[#C2410C]"
         >
           <Plus className="h-4 w-4" />
           Create New Ad
@@ -389,7 +390,7 @@ export function MyCreationsPage({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`shrink-0 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${
                 active
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-[#15171C] dark:text-slate-300 dark:hover:bg-white/5'
@@ -408,13 +409,13 @@ export function MyCreationsPage({
           <h3 className="font-display mt-3 text-base font-bold text-slate-900 dark:text-white">
             No matching creations found
           </h3>
-          <p className="mt-1 max-w-sm text-xs text-slate-500">
+          <p className="mt-1 max-w-sm text-[13px] text-slate-500">
             Create your first poster, product ad, story, carousel, or realistic AI video in seconds.
           </p>
           <button
             type="button"
             onClick={onGoToCreate}
-            className="mt-4 rounded-xl bg-[#F97316] px-5 py-2.5 text-xs font-bold text-white"
+            className="mt-4 rounded-xl bg-[#EA580C] px-5 py-2.5 text-[13px] font-bold text-white"
           >
             Create Advertisement
           </button>
@@ -429,26 +430,14 @@ export function MyCreationsPage({
                 setSelectedItem(item);
                 setShowAdvancedInfo(false);
               }}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-colors hover:border-[#F97316] dark:border-white/10 dark:bg-[#15171C] dark:hover:border-orange-500/60"
+              className="group flex flex-col overflow-hidden studio-card text-left transition-colors hover:border-[#F97316] dark:hover:border-orange-500/60"
             >
               {/* Clean Thumbnail Stage */}
-              <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-[#F8FAFC] p-3 dark:bg-[#101114]">
+              <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-slate-100 p-3 dark:bg-[#101114]">
                 {item.kind === 'poster' && item.poster ? (
-                  <div className="pointer-events-none w-full max-w-[180px]">
-                    <PosterCanvas poster={item.poster} brandSettings={state.brandSettings} />
-                  </div>
+                  <PosterThumb poster={item.poster} brand={state.brandSettings} />
                 ) : item.reel ? (
-                  <div className="pointer-events-none flex h-full w-full items-center justify-center">
-                    <div className="w-[125px]">
-                      <ReelMotionPreview
-                        reel={item.reel}
-                        brand={state.brandSettings}
-                        products={state.products}
-                        activeSceneIdx={0}
-                        isPlaying={false}
-                      />
-                    </div>
-                  </div>
+                  <ReelThumb reel={item.reel} brand={state.brandSettings} products={state.products} />
                 ) : null}
               </div>
 
@@ -459,7 +448,7 @@ export function MyCreationsPage({
                     {item.title}
                   </p>
                   <span
-                    className={`shrink-0 text-[11px] font-semibold ${
+                    className={`shrink-0 text-[13px] font-semibold ${
                       item.statusLabel === 'Published'
                         ? 'text-emerald-600'
                         : item.statusLabel === 'Approved' || item.statusLabel === 'Scheduled'
@@ -472,7 +461,7 @@ export function MyCreationsPage({
                     {item.statusLabel}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">
                   {item.categoryLabel} · {new Date(item.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                 </p>
               </div>
@@ -490,7 +479,7 @@ export function MyCreationsPage({
                 <h3 className="font-display truncate text-base font-bold text-slate-900 dark:text-white">
                   {selectedItem.title}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13px] text-slate-500">
                   {selectedItem.categoryLabel} · Status: {selectedItem.statusLabel}
                 </p>
               </div>
@@ -522,22 +511,22 @@ export function MyCreationsPage({
                       className="aspect-[9/16] max-h-[380px] rounded-xl bg-black"
                     />
                   ) : selectedItem.reel.videoProvider === 'openrouter' ? (
-                    <div className="w-full max-w-[300px] space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-center text-xs dark:border-white/10 dark:bg-[#15171C]">
+                    <div className="w-full max-w-[300px] space-y-3 studio-card p-4 text-center text-[13px]">
                       <Film className="mx-auto h-7 w-7 text-[#F97316]" />
                       <div className="space-y-1">
                         <p className="font-bold text-slate-900 dark:text-white">
                           OpenRouter Generative Video ({selectedItem.reel.renderStatus})
                         </p>
-                        <p className="font-mono text-[11px] text-slate-500">
+                        <p className="font-mono text-[13px] text-slate-500">
                           {selectedItem.reel.videoModel || 'OpenRouter Video'}
                         </p>
                         {selectedItem.reel.videoJobId && (
-                          <p className="font-mono text-[11px] text-slate-400">
+                          <p className="font-mono text-[13px] text-slate-400">
                             Job: {selectedItem.reel.videoJobId}
                           </p>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      <p className="text-[13px] text-slate-600 dark:text-slate-300">
                         {selectedItem.reel.videoJobError ||
                           selectedItem.reel.renderStageMessage ||
                           'Waiting for OpenRouter generative MP4 completion. Never substitutes an FFmpeg slideshow.'}
@@ -546,7 +535,7 @@ export function MyCreationsPage({
                         type="button"
                         disabled={busyAction !== null}
                         onClick={() => void handleRefreshOpenRouterVideoStatus(selectedItem.reel!)}
-                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3 text-xs font-bold text-white hover:bg-orange-600 disabled:opacity-50"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#EA580C] px-3 text-[13px] font-bold text-white hover:bg-[#C2410C] disabled:opacity-50"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${busyAction === 'video-status' ? 'animate-spin' : ''}`} />
                         {busyAction === 'video-status' ? 'Checking...' : 'Refresh Video Status'}
@@ -575,7 +564,7 @@ export function MyCreationsPage({
                         setSelectedItem(null);
                         setEditingTarget({ kind: t.kind, id: t.id });
                       }}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       Edit
@@ -585,7 +574,7 @@ export function MyCreationsPage({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => handleDownload(selectedItem)}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Download
@@ -595,7 +584,7 @@ export function MyCreationsPage({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => handleDuplicate(selectedItem)}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       Duplicate
@@ -607,7 +596,7 @@ export function MyCreationsPage({
                         setSelectedItem(null);
                         onGoToCreate();
                       }}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       Regenerate
@@ -617,7 +606,7 @@ export function MyCreationsPage({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => handleApprove(selectedItem)}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#F97316] px-3 text-xs font-bold text-white hover:bg-orange-600"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#EA580C] px-3 text-[13px] font-bold text-white hover:bg-[#C2410C]"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       Approve
@@ -629,7 +618,7 @@ export function MyCreationsPage({
                         setSelectedItem(null);
                         onGoToPublish();
                       }}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3 text-xs font-semibold text-[#EA580C] dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3 text-[13px] font-semibold text-[#EA580C] dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
                     >
                       <Send className="h-3.5 w-3.5" />
                       Publish
@@ -637,7 +626,7 @@ export function MyCreationsPage({
                   </div>
 
                   {selectedItem.poster && (
-                    <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="space-y-1 text-[13px] text-slate-600 dark:text-slate-300">
                       <p className="font-semibold text-slate-900 dark:text-white">
                         {selectedItem.poster.headline}
                       </p>
@@ -646,7 +635,7 @@ export function MyCreationsPage({
                   )}
 
                   {selectedItem.reel && (
-                    <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="space-y-1 text-[13px] text-slate-600 dark:text-slate-300">
                       <p className="font-semibold text-slate-900 dark:text-white">
                         {selectedItem.reel.hookLine}
                       </p>
@@ -657,10 +646,10 @@ export function MyCreationsPage({
                   {/* One-Click Repurposing (Zero AI API Cost) */}
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 dark:border-white/10 dark:bg-[#101114]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
                         Repurpose Format (Preserves Original)
                       </span>
-                      <span className="font-mono text-[11px] font-semibold text-emerald-600">₹0 AI Cost</span>
+                      <span className="font-mono text-[13px] font-semibold text-emerald-600">₹0 AI Cost</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {(
@@ -679,7 +668,7 @@ export function MyCreationsPage({
                           type="button"
                           disabled={busyAction !== null}
                           onClick={() => void handleRepurpose(selectedItem, preset.id)}
-                          className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                          className={`rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
                             preset.id === 'all'
                               ? 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900'
                               : 'border border-slate-200 bg-white text-slate-700 hover:border-[#F97316] dark:border-white/15 dark:bg-white/5 dark:text-slate-200'
@@ -696,14 +685,14 @@ export function MyCreationsPage({
                     <button
                       type="button"
                       onClick={() => setShowAdvancedInfo(!showAdvancedInfo)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white"
                     >
                       {showAdvancedInfo ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                       Advanced Information
                     </button>
 
                     {showAdvancedInfo && (
-                      <div className="mt-2 space-y-1 rounded-xl bg-[#F8FAFC] p-3 font-mono text-[11px] text-slate-600 dark:bg-[#101114] dark:text-slate-400">
+                      <div className="mt-2 space-y-1 rounded-xl bg-[#F8FAFC] p-3 font-mono text-[13px] text-slate-600 dark:bg-[#101114] dark:text-slate-400">
                         <p>ID: {selectedItem.id}</p>
                         {selectedItem.poster && (
                           <>
@@ -744,7 +733,7 @@ export function MyCreationsPage({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => handleDelete(selectedItem)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 hover:text-red-600"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-red-500 hover:text-red-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete Creation

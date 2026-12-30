@@ -30,10 +30,10 @@ import type {
   StudioDatabase,
 } from './types.ts';
 
-function getClient(): GoogleGenAI {
+export function getClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    throw new Error('GEMINI_API_KEY is not configured in server secrets.');
+    throw new Error('Google Gemini needs its key. Add it in "Connections", or pick another AI model.');
   }
   return new GoogleGenAI({
     apiKey,
@@ -63,7 +63,7 @@ const VALID_IMAGE_MODELS = [
   'gemini-3-pro-image',
 ];
 
-function resolveTextModel(configured?: string): string {
+export function resolveTextModel(configured?: string): string {
   if (configured && VALID_TEXT_MODELS.includes(configured)) {
     return configured;
   }
@@ -282,7 +282,7 @@ function estimateImageCostUsd(model: string): number {
   return 0.02;
 }
 
-function recordUsage(
+export function recordUsage(
   db: StudioDatabase,
   model: string,
   operation: AiUsageRecord['operation'],
@@ -312,9 +312,12 @@ function recordUsage(
   return entry;
 }
 
+class WriterError extends Error {}
+
 function normalizeGeminiError(err: unknown): Error & {
   code?: 'QUOTA_EXHAUSTED' | 'PAID_KEY_REQUIRED' | 'MODEL_UNAVAILABLE' | 'API_ERROR';
 } {
+  if (err instanceof WriterError) return err; // Not from Gemini, so its own words are the right ones.
   const raw = err instanceof Error ? err.message : String(err || 'Gemini request failed.');
   const error = new Error(raw) as Error & {
     code?: 'QUOTA_EXHAUSTED' | 'PAID_KEY_REQUIRED' | 'MODEL_UNAVAILABLE' | 'API_ERROR';
@@ -358,8 +361,6 @@ export async function generateCampaignWithGemini(
     throw new Error(guard.reason);
   }
 
-  const ai = getClient();
-  const model = resolveTextModel(db.brandSettings.textModel);
 
   const verifiedProductCatalogContext =
     input.products.length > 0
@@ -403,8 +404,7 @@ Rules:
 ${verifiedProductCatalogContext}`;
 
   try {
-    const response = await ai.models.generateContent({
-      model,
+    const response = await askWriter(db, {
       contents: userPrompt,
       config: {
         systemInstruction,
@@ -459,9 +459,9 @@ ${verifiedProductCatalogContext}`;
 
     const parsed = JSON.parse((response.text ?? '{}').trim()) as GeneratedCampaignContent;
     const usageMeta = response.usageMetadata;
-    const usage = recordUsage(
+    const usage = response.usage ?? recordUsage(
       db,
-      model,
+      response.model,
       'campaign_text',
       usageMeta?.promptTokenCount ?? 620,
       usageMeta?.candidatesTokenCount ?? 580
@@ -471,6 +471,41 @@ ${verifiedProductCatalogContext}`;
   } catch (err) {
     throw normalizeGeminiError(err);
   }
+}
+
+/** Gemini's own way of writing a form, turned into the plain JSON schema every other provider reads. */
+function plainSchema(node: unknown): Record<string, unknown> {
+  const { type, properties, items, required: _r, ...rest } = (node || {}) as { type?: string; properties?: Record<string, unknown>; items?: unknown; required?: string[] } & Record<string, unknown>;
+  const keep = Object.fromEntries(Object.entries(rest).filter(([k]) => ['description', 'enum'].includes(k)));
+  const kind = String(type || 'string').toLowerCase();
+  if (kind === 'object') {
+    const props = Object.fromEntries(Object.entries(properties || {}).map(([k, v]) => [k, plainSchema(v)]));
+    return { ...keep, type: 'object', properties: props, required: Object.keys(props), additionalProperties: false };
+  }
+  return { ...keep, type: kind, ...(kind === 'array' ? { items: plainSchema(items) } : {}) };
+}
+
+interface TextAnswer { text: string; model: string; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number }; usage?: AiUsageRecord }
+
+/** Only the direct Gemini connection needs a Gemini key. */
+async function writerReady(db: StudioDatabase): Promise<boolean> {
+  const { choiceForTask } = await import('./modelCatalog.ts');
+  return choiceForTask(db, 'poster').provider !== 'gemini' || Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY');
+}
+
+/** Words for posters and ads come from the model the owner picked in the Poster Editor. Gemini keeps its direct connection. */
+async function askWriter(db: StudioDatabase, request: { contents: string; config: { systemInstruction?: string; responseMimeType?: string; responseSchema?: unknown } & Record<string, unknown> }): Promise<TextAnswer> {
+  // Loaded when needed, because both files build on this one.
+  const [{ choiceForTask }, { writeJson }] = await Promise.all([import('./modelCatalog.ts'), import('./textEngine.ts')]);
+  const choice = choiceForTask(db, 'poster');
+  if (choice.provider === 'gemini') {
+    const model = resolveTextModel(choice.model || db.brandSettings.textModel);
+    const res = await getClient().models.generateContent({ model, ...request } as Parameters<ReturnType<typeof getClient>['models']['generateContent']>[0]);
+    return { text: res.text || '', model, usageMetadata: res.usageMetadata };
+  }
+  const { data, model } = await writeJson<unknown>(db, choice, { system: request.config.systemInstruction || '', prompt: request.contents, schema: plainSchema(request.config.responseSchema) })
+    .catch((err) => { throw new WriterError(err instanceof Error ? err.message : 'The words could not be written.'); });
+  return { text: JSON.stringify(data), model, usage: db.aiUsage[0] };
 }
 
 export async function generatePosterCopyWithCreativeDirector(
@@ -497,8 +532,6 @@ export async function generatePosterCopyWithCreativeDirector(
     throw new Error(guard.reason);
   }
 
-  const ai = getClient();
-  const model = resolveTextModel(db.brandSettings.textModel);
   const spec = ART_DIRECTIONS[input.artDirection];
   const catalogList =
     input.products.length > 0
@@ -506,8 +539,7 @@ export async function generatePosterCopyWithCreativeDirector(
       : 'General daily household groceries';
 
   try {
-    const response = await ai.models.generateContent({
-      model,
+    const response = await askWriter(db, {
       contents: `Create agency poster copy for "${db.brandSettings.storeName}".
 Brief: ${input.brief}
 Objective: ${input.objective}
@@ -546,9 +578,9 @@ Return concise poster text and a style-pure background image generation prompt O
       backgroundPrompt: string;
     };
     const usageMeta = response.usageMetadata;
-    const usage = recordUsage(
+    const usage = response.usage ?? recordUsage(
       db,
-      model,
+      response.model,
       'campaign_text',
       usageMeta?.promptTokenCount ?? 360,
       usageMeta?.candidatesTokenCount ?? 180
@@ -557,7 +589,7 @@ Return concise poster text and a style-pure background image generation prompt O
     return {
       ...parsed,
       usage,
-      modelUsed: model,
+      modelUsed: response.model,
     };
   } catch (err) {
     throw normalizeGeminiError(err);
@@ -575,12 +607,9 @@ export async function regenerateCampaignElementWithGemini(
     throw new Error(guard.reason);
   }
 
-  const ai = getClient();
-  const model = resolveTextModel(db.brandSettings.textModel);
 
   try {
-    const response = await ai.models.generateContent({
-      model,
+    const response = await askWriter(db, {
       contents: `Regenerate ONLY the "${element}" field for ${db.brandSettings.storeName}.
 Make it distinct from the previous value while keeping verified store facts:
 - Language: ${context.language}
@@ -613,9 +642,9 @@ Make it distinct from the previous value while keeping verified store facts:
 
     const parsed = JSON.parse((response.text ?? '{}').trim()) as { value?: string; hashtags?: string[] };
     const usageMeta = response.usageMetadata;
-    const usage = recordUsage(
+    const usage = response.usage ?? recordUsage(
       db,
-      model,
+      response.model,
       'element_regen',
       usageMeta?.promptTokenCount ?? 250,
       usageMeta?.candidatesTokenCount ?? 150
@@ -779,12 +808,9 @@ export async function generateReelStoryboardWithGemini(
   });
 
   try {
-    const ai = getClient();
-    const model = resolveTextModel(db.brandSettings.textModel);
 
     const hasUrl = Boolean(db.brandSettings.customerOrderingUrl?.trim());
-    const response = await ai.models.generateContent({
-      model,
+    const response = await askWriter(db, {
       contents: `Plan a high-energy, agency-grade ${input.durationTargetSec}-second 9:16 Instagram/Facebook/WhatsApp Reel for "${db.brandSettings.storeName}".
 Brief / Topic: ${input.topic}
 Campaign Type: ${campaignType}
@@ -931,9 +957,9 @@ Keep overlayText short and punchy (3–6 words max for mobile readability). Prov
     });
 
     const usageMeta = response.usageMetadata;
-    const usage = recordUsage(
+    const usage = response.usage ?? recordUsage(
       db,
-      model,
+      response.model,
       'reel_script',
       usageMeta?.promptTokenCount ?? 520,
       usageMeta?.candidatesTokenCount ?? 620
@@ -973,7 +999,7 @@ Keep overlayText short and punchy (3–6 words max for mobile readability). Prov
   }
 }
 
-const VOICEOVER_DIR = path.resolve(process.cwd(), '.studio-data/audio');
+export const VOICEOVER_DIR = path.resolve(process.cwd(), '.studio-data/audio');
 
 export async function generateReelVoiceoverWithGeminiTts(
   db: StudioDatabase,
@@ -1438,19 +1464,19 @@ export function buildDynamicVideoStoryboardFallback(
       sceneType: 'easy-ordering',
       durationSec: perSceneDurs[1],
       sceneObjective: `Show how effortless it is to select authentic staples from ${storeName}.`,
-      shotDescription: 'Close over-the-shoulder smartphone shot browsing fresh grocery staples clearly.',
-      visualDescription: `Over-the-shoulder framing in natural home light; customer taps fresh grocery items cleanly on smartphone UI.`,
+      shotDescription: 'Medium close shot of a customer ordering on a phone held so that only its back faces the camera.',
+      visualDescription: `Natural home light; the customer looks at the phone and smiles. The phone's screen is never visible: the app is shown only with its real screenshots.`,
       characterContinuity: characters[0],
       environment: locations[0],
       physicalActions: 'Taps phone screen smoothly to confirm fresh household groceries.',
-      cameraAngle: 'Over-the-shoulder 3/4 macro framing',
-      cameraMovement: 'Gentle lateral glide focusing on hand and phone glow',
+      cameraAngle: 'Three-quarter front view of the customer',
+      cameraMovement: 'Gentle lateral glide around the customer',
       lightingAndColor: 'Warm ambient home light balanced with crisp screen illumination',
       emotionalTone: 'Effortless, reassuring, modern',
       transition: 'slide',
       motionEffect: 'slide-reveal',
-      visualPrompt: `Over-the-shoulder vertical Indian lifestyle shot ordering groceries on smartphone app, ${input.styleName}, ${negativeBase}`,
-      videoPrompt: `Photorealistic beat 2: Close over-the-shoulder shot of Indian customer smoothly ordering groceries on smartphone with warm kitchen bokeh behind, natural hand movement, crisp lighting.`,
+      visualPrompt: `Vertical Indian lifestyle shot of a customer at home smiling at a phone held in one hand, seen from the back of the phone, screen not visible, ${input.styleName}, ${negativeBase}`,
+      videoPrompt: `Photorealistic beat 2: Indian customer in a warm home kitchen taps a phone with one thumb and smiles. The phone is seen only from its back or edge and its screen is never visible. Natural hand movement, soft light.`,
       negativeConstraints: negativeBase,
       audioRequirements: 'Subtle clean UI tap SFX under upbeat acoustic background rhythm',
       dialogueLine: orderingDialogue,
@@ -1607,7 +1633,7 @@ export async function generateRichVideoDirectorPlanWithGemini(
   const fallback = buildDynamicVideoStoryboardFallback(db, input);
 
   const guard = checkBudgetAndLimits(db);
-  if (!guard.allowed || !process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY') {
+  if (!guard.allowed || !(await writerReady(db))) {
     const usage = recordUsage(db, 'grounded-local-director', 'reel_script', 0, 0);
     return {
       ...fallback,
@@ -1624,12 +1650,9 @@ export async function generateRichVideoDirectorPlanWithGemini(
       : 'Everyday fresh Indian kitchen staples, atta, rice, cooking oils, dals, and vegetables.';
 
   const hasUrl = Boolean(db.brandSettings.customerOrderingUrl?.trim());
-  const model = resolveTextModel(db.brandSettings.textModel);
 
   try {
-    const ai = getClient();
-    const response = await ai.models.generateContent({
-      model,
+    const response = await askWriter(db, {
       contents: `Act as an elite Indian Commercial Film Director planning a ${input.durationSec}-second ${input.videoAspectRatio || '9:16'} advertisement for "${db.brandSettings.storeName}".
 
 OWNER VIDEO DESCRIPTION (Follow every character, location, emotion, dialogue, and story detail faithfully!):
@@ -1779,9 +1802,9 @@ DELIVER:
         : fallback.scenes;
 
     const usageMeta = response.usageMetadata;
-    const usage = recordUsage(
+    const usage = response.usage ?? recordUsage(
       db,
-      model,
+      response.model,
       'reel_script',
       usageMeta?.promptTokenCount ?? 720,
       usageMeta?.candidatesTokenCount ?? 860
@@ -1812,7 +1835,7 @@ DELIVER:
         ? parsed.clarificationQuestions.slice(0, 3)
         : fallback.clarificationQuestions,
       scenes,
-      modelUsed: model,
+      modelUsed: response.model,
       usage,
     };
   } catch {
@@ -1853,15 +1876,12 @@ export async function applyVoiceInstructionToStoryboardWithGemini(
   const guard = checkBudgetAndLimits(db);
   if (
     !guard.allowed ||
-    !process.env.GEMINI_API_KEY ||
-    process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY' ||
+    !(await writerReady(db)) ||
     !plan.scenes?.length
   ) {
     return null;
   }
 
-  const ai = getClient();
-  const model = resolveTextModel(db.brandSettings.textModel);
   const sceneSummary = plan.scenes
     .map((sc, idx) =>
       JSON.stringify({
@@ -1886,8 +1906,7 @@ export async function applyVoiceInstructionToStoryboardWithGemini(
     .join('\n');
 
   try {
-    const response = await ai.models.generateContent({
-      model,
+    const response = await askWriter(db, {
       contents: `You are the AI Marketing Director for "${db.brandSettings.storeName}".
 The owner gave a follow-up revision instruction in English, Hindi, or Hinglish.
 
@@ -1960,9 +1979,9 @@ RULES:
     }
 
     const usageMeta = response.usageMetadata;
-    const usage = recordUsage(
+    const usage = response.usage ?? recordUsage(
       db,
-      model,
+      response.model,
       'reel_script',
       usageMeta?.promptTokenCount ?? 420,
       usageMeta?.candidatesTokenCount ?? 260
@@ -1972,7 +1991,7 @@ RULES:
       directorReply: (parsed.directorReply || '').trim() || 'Updated requested scenes cleanly.',
       scenePatches: validPatches,
       storyline: parsed.storyline?.trim() || undefined,
-      modelUsed: model,
+      modelUsed: response.model,
       usage,
     };
   } catch {
