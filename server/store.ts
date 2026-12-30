@@ -15,10 +15,23 @@ import type {
 
 const DATA_DIR = path.resolve(process.cwd(), '.studio-data');
 const DB_FILE = path.join(DATA_DIR, 'balaji-studio-db.json');
+const DB_BACKUP_FILE = `${DB_FILE}.bak`;
+const BACKUP_EVERY_MS = 10 * 60_000;
+let lastBackupAt = 0;
+let triedBackup = false;
 
 export function computeVersionHash(payload: unknown): string {
   const json = JSON.stringify(payload);
   return crypto.createHash('sha256').update(json).digest('hex').slice(0, 16);
+}
+
+/** Everything visible on a poster. Moving a box or changing a colour is a new version too. */
+export function posterFingerprint(p: PosterDesign): string {
+  return computeVersionHash([
+    p.headline, p.subheadline, p.bodyText, p.offerLabel, p.priceText, p.ctaText, p.deliveryBadge, p.storePhone, p.productImages, p.templateId,
+    p.artDirection, p.styleFusion, p.size, p.backgroundImageUrl, p.backgroundColor, p.secondaryColor, p.accentColor, p.textColor, p.gradientCss,
+    p.fontFamily, p.showLogo, p.showPodium, p.productFrameMode, p.knockoutWhiteBg, p.elements,
+  ]);
 }
 
 export function buildPosterElements(templateId: string): PosterElement[] {
@@ -803,20 +816,37 @@ export function loadDatabase(): StudioDatabase {
       return memoryDb;
     }
   } catch (err) {
-    console.error('Failed to read studio database, resetting to default:', err);
+    // Never fall through to demo data here: the next save would overwrite the real file.
+    const kept = `${DB_FILE}.damaged-${Date.now()}`;
+    fs.copyFileSync(DB_FILE, kept);
+    if (!triedBackup && fs.existsSync(DB_BACKUP_FILE)) {
+      console.error(`Studio database is damaged (copy kept at ${kept}). Restoring the last good backup.`, err);
+      fs.copyFileSync(DB_BACKUP_FILE, DB_FILE);
+      triedBackup = true;
+      return loadDatabase();
+    }
+    throw new Error(
+      `The studio database could not be read and no usable backup exists. Nothing was overwritten. ` +
+        `Damaged copy: ${kept}. Reason: ${err instanceof Error ? err.message : String(err)}`
+    );
   }
   memoryDb = createDefaultDatabase();
   saveDatabase(memoryDb);
   return memoryDb;
 }
 
+/** Writes to a temporary file first, so a crash mid-save cannot leave a half-written database. */
 export function saveDatabase(db: StudioDatabase): void {
   memoryDb = db;
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 2), 'utf-8');
+    if (fs.existsSync(DB_FILE) && Date.now() - lastBackupAt > BACKUP_EVERY_MS) {
+      fs.copyFileSync(DB_FILE, DB_BACKUP_FILE);
+      lastBackupAt = Date.now();
     }
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
+    fs.renameSync(tmp, DB_FILE);
   } catch (err) {
     console.error('Failed to persist studio database:', err);
   }
@@ -885,7 +915,9 @@ export function recomputeCampaignHash(db: StudioDatabase, campaign: CampaignReco
     headline: campaign.generatedContent.headline,
     caption: campaign.generatedContent.caption,
     callToAction: campaign.generatedContent.callToAction,
+    hashtags: campaign.generatedContent.hashtags,
     posterHash: poster?.versionHash || '',
+    reelId: campaign.reelId || '',
   });
   const changed = campaign.versionHash !== newHash;
   campaign.versionHash = newHash;

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { runQualityControlAndRepair } from './creativeDirector.ts';
 import { checkBudgetAndLimits } from './geminiService.ts';
 import { computeSubtitleTimeline } from './reelMotionEngine.ts';
-import { computeVersionHash } from './store.ts';
+import { posterFingerprint } from './store.ts';
 import type {
   CreativeDirectorPlan,
   PosterDesign,
@@ -699,16 +699,7 @@ export function applyLocalFixesToPoster(
     changesApplied.push(...repaired.report.repairsApplied);
   }
   poster.updatedAt = new Date().toISOString();
-  poster.versionHash = computeVersionHash({
-    title: poster.title,
-    headline: poster.headline,
-    subheadline: poster.subheadline,
-    bodyText: poster.bodyText,
-    ctaText: poster.ctaText,
-    offerLabel: poster.offerLabel,
-    backgroundColor: poster.backgroundColor,
-    textColor: poster.textColor,
-  });
+  poster.versionHash = posterFingerprint(poster);
 
   return { poster, changesApplied };
 }

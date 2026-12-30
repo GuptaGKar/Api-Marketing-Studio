@@ -29,6 +29,8 @@ export interface OpenRouterImageModelInfo {
   maxInputReferences: number;
   supportsSeed: boolean;
   costUsdPerImage: number | null;
+  /** Charged for each reference picture sent along. */
+  costUsdPerReference?: number;
   pricingVariants: Array<{ variant?: string; billable: string; costUsd: number }>;
 }
 
@@ -113,11 +115,11 @@ export function resetOpenRouterConnectionState(db: StudioDatabase): void {
   };
 }
 
-function getOpenRouterApiKey(): string {
+export function getOpenRouterApiKey(): string {
   const key = selectActiveOpenRouterKey();
   if (!key) {
     const err = new Error(
-      'OpenRouter key is not configured. Add a valid sk-or-v1-... key to OPENROUTER_NEW_API_KEY or OPENROUTER_API_KEY in the Variables section.'
+      'This model needs your OpenRouter key, and it is not configured yet. Add it in "Connections", or pick another AI model.'
     ) as Error & { code?: string };
     err.code = 'PROVIDER_NOT_CONFIGURED';
     throw err;
@@ -144,7 +146,7 @@ export function resolveOpenRouterBaseUrl(): string {
   }
 }
 
-function buildOpenRouterHeaders(apiKey?: string): Record<string, string> {
+export function buildOpenRouterHeaders(apiKey?: string): Record<string, string> {
   const appUrl =
     process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
       ? process.env.APP_URL
@@ -160,7 +162,7 @@ function buildOpenRouterHeaders(apiKey?: string): Record<string, string> {
   return headers;
 }
 
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 30000): Promise<Response> {
+export async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 30000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -168,6 +170,26 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 3000
   } finally {
     clearTimeout(timer);
   }
+}
+
+const GEMINI_IMAGE_TOKENS = 1300;
+
+/** Gemini bills by token, and a bigger picture takes more of them. Rounded up, so the real cost is not higher than shown. */
+const GEMINI_TOKENS_BY_SIZE: Record<string, number> = { '1k': GEMINI_IMAGE_TOKENS, '2k': 1700, '4k': 2600 };
+
+/** What one picture of a given size costs, or null when the provider does not say. */
+export function imageCostUsd(info: Pick<OpenRouterImageModelInfo, 'id' | 'pricingVariants' | 'costUsdPerImage'>, size?: string): number | null {
+  if (!size) return info.costUsdPerImage;
+  const wanted = size.toLowerCase();
+  const perImage = info.pricingVariants.filter((p) => p.billable === 'output_image' && (p as { unit?: string }).unit !== 'token');
+  const named = (name: string) => perImage.find((p) => String(p.variant || '').toLowerCase() === name)?.costUsd;
+  if (perImage.length) {
+    const big = !['768', '1k', '1.5k'].includes(wanted) ? named('high_resolution') : undefined;
+    const plain = perImage.find((p) => !p.variant)?.costUsd;
+    return named(wanted) ?? named(`high_${wanted}`) ?? big ?? plain ?? null;
+  }
+  const perToken = info.pricingVariants.find((p) => p.billable === 'output_image')?.costUsd;
+  return perToken && info.id.startsWith('google/') && GEMINI_TOKENS_BY_SIZE[wanted] ? perToken * GEMINI_TOKENS_BY_SIZE[wanted] : null;
 }
 
 export async function fetchOpenRouterEndpointDetails(
@@ -205,13 +227,20 @@ export async function fetchOpenRouterEndpointDetails(
       .map((p) => ({
         variant: p.variant,
         billable: p.billable || 'output_image',
+        unit: p.unit || 'image',
         costUsd: Number(p.cost_usd),
       }));
+    const perImage = pricingVariants.filter((p) => p.billable === 'output_image' && p.unit === 'image');
+    const perToken = pricingVariants.find((p) => p.billable === 'output_image' && p.unit === 'token');
+    // Gemini image models use about 1,300 tokens for a 1K picture. Other token-billed models vary too much to promise a price.
+    const tokenEstimate = perToken && safeId.startsWith('google/') ? perToken.costUsd * GEMINI_IMAGE_TOKENS : null;
     const output1k =
-      pricingVariants.find((p) => p.billable === 'output_image' && String(p.variant || '').toLowerCase() === '1k')
-        ?.costUsd ??
-      pricingVariants.find((p) => p.billable === 'output_image')?.costUsd ??
-      null;
+      perImage.find((p) => String(p.variant || '').toLowerCase() === '1k')?.costUsd ??
+      // With a low and a high price and no word on which applies, the higher one is assumed.
+      perImage.find((p) => String(p.variant || '').toLowerCase() === 'high_1k')?.costUsd ??
+      perImage[0]?.costUsd ??
+      tokenEstimate;
+    const perReference = pricingVariants.find((p) => p.billable === 'input_image' && p.unit === 'image')?.costUsd ?? 0;
 
     const existing = catalogCache?.models.find((m) => m.id === safeId);
     const info: OpenRouterImageModelInfo = {
@@ -225,6 +254,7 @@ export async function fetchOpenRouterEndpointDetails(
       maxInputReferences: ep.supported_parameters?.input_references?.max ?? existing?.maxInputReferences ?? 0,
       supportsSeed: Boolean(ep.supported_parameters?.seed),
       costUsdPerImage: output1k,
+      costUsdPerReference: perReference,
       pricingVariants,
     };
 
@@ -642,7 +672,7 @@ function resolveReferenceInputUrls(rawUrls: string[], maxAllowed: number): Array
 
     if (clean.startsWith('/api/integrations/supabase/image-proxy')) {
       try {
-        const u = new URL(`http://127.0.0.1:3000${clean}`);
+        const u = new URL(`http://127.0.0.1:${process.env.PORT || 3000}${clean}`);
         const target = u.searchParams.get('url');
         if (target && target.startsWith('https://')) {
           clean = target;
@@ -775,6 +805,10 @@ export async function generateOpenRouterImage(
     skipCache?: boolean;
     isRegeneration?: boolean;
     campaignId?: string;
+    /** Send the prompt word for word, without the generic advertising suffix. */
+    exactPrompt?: boolean;
+    /** A bigger picture, such as '2K' for a storyboard. It is priced as such. */
+    size?: string;
   }
 ): Promise<{
   dataUrl: string;
@@ -797,6 +831,7 @@ export async function generateOpenRouterImage(
     null;
 
   const unitCostUsd =
+    (modelMeta && params.size ? imageCostUsd(modelMeta, params.size) : null) ??
     modelMeta?.costUsdPerImage ??
     Number(db.brandSettings.openRouterPricePerImageUsd) ??
     DEFAULT_OPENROUTER_QWEN_PRICE_USD;
@@ -853,12 +888,16 @@ export async function generateOpenRouterImage(
   // Build strict schema-compliant OpenRouter POST /api/v1/images payload
   const requestBody: Record<string, unknown> = {
     model,
-    prompt: `${params.prompt.trim()}. Clean editorial advertising artwork with intentional negative space for overlay typography. Strictly NO embedded text, NO letters, NO numbers, NO watermarks, NO fictional brand names.`,
+    prompt: params.exactPrompt
+      ? params.prompt.trim()
+      : `${params.prompt.trim()}. Clean editorial advertising artwork with intentional negative space for overlay typography. Strictly NO embedded text, NO letters, NO numbers, NO watermarks, NO fictional brand names.`,
     aspect_ratio: aspectRatio,
     n: 1,
   };
 
-  if (!modelMeta || modelMeta.supportedResolutions.includes('1K')) {
+  if (params.size && modelMeta?.supportedResolutions.includes(params.size)) {
+    requestBody.resolution = params.size;
+  } else if (!modelMeta || modelMeta.supportedResolutions.includes('1K')) {
     requestBody.resolution = '1K';
   } else if (modelMeta.supportedResolutions.length > 0) {
     requestBody.resolution = modelMeta.supportedResolutions[0];
@@ -1334,7 +1373,7 @@ export function estimateOpenRouterVideoCost(
 
   // 2. Per-second cent-based SKUs (Grok Imagine Video, Flux-3-Video, Runway, Mischief)
   const centKeys = keys.filter(
-    (k) => k.startsWith('cents_per_video_output_second') || k.startsWith('cents_per_second_output')
+    (k) => k.startsWith('cents_per_video_output_second') || k.startsWith('cents_per_second_output') || k.startsWith('cents_per_second_reference')
   );
   if (centKeys.length > 0) {
     const preferredCentKeys = [
@@ -1342,6 +1381,9 @@ export function estimateOpenRouterVideoCost(
       `cents_per_second_output_${resLow}`,
       'cents_per_second_output',
       'cents_per_video_output_second',
+      // FLUX 3.1 lists a low and a high price without saying which one applies, so the higher one is assumed.
+      ...(hasRef ? [`cents_per_second_reference_high_${resLow}`] : []),
+      `cents_per_second_output_high_${resLow}`,
     ];
     const matchedKey = preferredCentKeys.find((k) => typeof skus[k] === 'number');
     if (matchedKey) {

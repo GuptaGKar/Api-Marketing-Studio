@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { computeVersionHash } from './store.ts';
+import { posterFingerprint } from './store.ts';
 import {
   UNIVERSAL_DESIGN_STYLES,
   buildElementsForUniversalStyle,
@@ -295,20 +295,7 @@ export function runQualityControlAndRepair(
   next.qualityReport = report;
   next.approvalStatus = next.approvalStatus || 'PENDING';
   next.publicationStatus = next.publicationStatus || 'NOT_PUBLISHED';
-  next.versionHash = computeVersionHash({
-    headline: next.headline,
-    subheadline: next.subheadline,
-    bodyText: next.bodyText,
-    offerLabel: next.offerLabel,
-    priceText: next.priceText,
-    ctaText: next.ctaText,
-    productImages: next.productImages,
-    templateId: next.templateId,
-    artDirection: next.artDirection,
-    styleFusion: next.styleFusion,
-    size: next.size,
-    backgroundImageUrl: next.backgroundImageUrl,
-  });
+  next.versionHash = posterFingerprint(next);
 
   return { poster: next, report };
 }
