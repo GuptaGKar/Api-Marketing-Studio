@@ -72,9 +72,9 @@ export function AutomationWorkflowsPage({
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-end justify-between gap-4 studio-card p-5">
         <div className="min-w-[260px] flex-1 space-y-1">
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="block text-[13px] font-semibold text-slate-700 dark:text-slate-300">
             n8n Authenticated HTTPS Webhook Base URL
           </label>
           <input
@@ -87,7 +87,7 @@ export function AutomationWorkflowsPage({
         <button
           type="button"
           onClick={saveN8n}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 text-xs font-semibold text-white hover:bg-orange-600"
+          className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#EA580C] px-4 text-[13px] font-semibold text-white hover:bg-[#C2410C]"
         >
           <Save className="h-4 w-4" /> Save n8n Endpoint
         </button>
@@ -97,34 +97,34 @@ export function AutomationWorkflowsPage({
         {state.n8nIntegration.workflows.map((wf) => (
           <div
             key={wf.key}
-            className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]"
+            className="flex flex-col justify-between studio-card p-5"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">{wf.name}</h3>
-                <span className="font-mono text-[11px] font-semibold text-orange-600 dark:text-orange-400">
+                <span className="font-mono text-[13px] font-semibold text-orange-600 dark:text-orange-400">
                   {wf.lastStatus || 'IDLE'}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                 {wf.description}
               </p>
               {wf.lastMessage && (
-                <p className="mt-2 rounded bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                <p className="mt-2 rounded bg-slate-50 px-2.5 py-1.5 font-mono text-[13px] text-slate-600 dark:bg-white/5 dark:text-slate-300">
                   {wf.lastMessage}
                 </p>
               )}
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/10">
-              <span className="font-mono text-[11px] text-slate-400">
+              <span className="font-mono text-[13px] text-slate-400">
                 POST /balaji/{wf.key.replace(/_/g, '-')}
               </span>
               <button
                 type="button"
                 onClick={() => triggerWorkflow(wf.key)}
                 disabled={busyKey === wf.key}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
               >
                 <Play className="h-3 w-3" />
                 {busyKey === wf.key ? 'Dispatching...' : 'Test Trigger'}
@@ -135,7 +135,7 @@ export function AutomationWorkflowsPage({
       </div>
 
       {/* Webhook Contract Reference */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 text-xs dark:border-white/10 dark:bg-[#15171C]">
+      <div className="studio-card p-5 text-[13px]">
         <h3 className="font-display mb-2 text-sm font-bold text-slate-900 dark:text-white">
           n8n Security & Idempotency Contract
         </h3>
@@ -275,7 +275,7 @@ export function IntegrationsPage({
       {/* 1. Existing Supabase Mapping */}
       <form
         onSubmit={handleTestSupabase}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]"
+        className="space-y-4 studio-card p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -283,29 +283,29 @@ export function IntegrationsPage({
               <Database className="h-4 w-4 text-orange-500" />
               Existing Business Supabase Project Mapping
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-[13px] text-slate-500">
               Non-destructive read mapping for your existing Balaji Provision Store tables. Service-role credentials stay server-side only.
             </p>
           </div>
-          <span className="font-mono text-xs font-semibold text-orange-600 dark:text-orange-400">
+          <span className="font-mono text-[13px] font-semibold text-orange-600 dark:text-orange-400">
             {state.supabaseConfig.connectionStatus}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Supabase Project URL
             </label>
             <input
               value={sb.url}
               onChange={(e) => setSb({ ...sb, url: e.target.value })}
               placeholder="https://xxxx.supabase.co"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Publishable / Anon Key
             </label>
             <input
@@ -313,11 +313,11 @@ export function IntegrationsPage({
               value={sb.anonKey}
               onChange={(e) => setSb({ ...sb, anonKey: e.target.value })}
               placeholder="eyJhbGci..."
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Server Service Role Key (Optional)
             </label>
             <input
@@ -325,7 +325,7 @@ export function IntegrationsPage({
               value={serviceRoleKey}
               onChange={(e) => setServiceRoleKey(e.target.value)}
               placeholder="Stored server-side only"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
         </div>
@@ -345,12 +345,12 @@ export function IntegrationsPage({
             ] as Array<[keyof SupabaseMappingConfig, string]>
           ).map(([field, label]) => (
             <div key={field}>
-              <label className="mb-1 block text-[11px] font-medium text-slate-500">{label}</label>
+              <label className="mb-1 block text-[13px] font-medium text-slate-500">{label}</label>
               <input
                 value={String(sb[field] || '')}
                 onChange={(e) => setSb({ ...sb, [field]: e.target.value })}
                 placeholder={field === 'productImagesFolder' ? 'e.g. grocery/' : undefined}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[13px] dark:border-white/15 dark:bg-[#101114]"
               />
             </div>
           ))}
@@ -360,21 +360,21 @@ export function IntegrationsPage({
           <button
             type="submit"
             disabled={busy === 'sb'}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 text-xs font-semibold text-white hover:bg-orange-600"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-4 text-[13px] font-semibold text-white hover:bg-[#C2410C]"
           >
             {busy === 'sb' ? 'Testing...' : 'Save & Test Supabase Connection'}
           </button>
           <button
             type="button"
             onClick={() => setShowImagesModal(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3.5 text-[13px] font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
           >
             <ImagePlus className="h-3.5 w-3.5" /> Fetch Product Images
           </button>
           <button
             type="button"
             onClick={() => loadMigrationSql(sqlVersion)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
           >
             <Download className="h-3.5 w-3.5" /> {showSql ? 'Hide' : 'View'} Non-Destructive SQL Migration
           </button>
@@ -382,13 +382,13 @@ export function IntegrationsPage({
 
         {showSql && sqlText && (
           <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-950 p-4 text-slate-100 dark:border-white/15">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => loadMigrationSql('001')}
-                  className={`rounded px-2 py-1 font-mono text-[11px] ${
-                    sqlVersion === '001' ? 'bg-[#F97316] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  className={`rounded px-2 py-1 font-mono text-[13px] ${
+                    sqlVersion === '001' ? 'bg-[#EA580C] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
                   }`}
                 >
                   001_base.sql
@@ -396,8 +396,8 @@ export function IntegrationsPage({
                 <button
                   type="button"
                   onClick={() => loadMigrationSql('002')}
-                  className={`rounded px-2 py-1 font-mono text-[11px] ${
-                    sqlVersion === '002' ? 'bg-[#F97316] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  className={`rounded px-2 py-1 font-mono text-[13px] ${
+                    sqlVersion === '002' ? 'bg-[#EA580C] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
                   }`}
                 >
                   002_universal_qwen.sql
@@ -405,8 +405,8 @@ export function IntegrationsPage({
                 <button
                   type="button"
                   onClick={() => loadMigrationSql('all')}
-                  className={`rounded px-2 py-1 font-mono text-[11px] ${
-                    sqlVersion === 'all' ? 'bg-[#F97316] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  className={`rounded px-2 py-1 font-mono text-[13px] ${
+                    sqlVersion === 'all' ? 'bg-[#EA580C] text-white' : 'bg-white/10 text-slate-300 hover:bg-white/15'
                   }`}
                 >
                   Combined (001 + 002)
@@ -418,12 +418,12 @@ export function IntegrationsPage({
                   navigator.clipboard.writeText(sqlText);
                   onToast(`Copied SQL migration (${sqlVersion}).`);
                 }}
-                className="inline-flex items-center gap-1 text-xs text-white hover:underline"
+                className="inline-flex items-center gap-1 text-[13px] text-white hover:underline"
               >
                 <Copy className="h-3.5 w-3.5" /> Copy SQL
               </button>
             </div>
-            <pre className="max-h-64 overflow-auto font-mono text-[11px] leading-relaxed">{sqlText}</pre>
+            <pre className="max-h-64 overflow-auto font-mono text-[13px] leading-relaxed">{sqlText}</pre>
           </div>
         )}
       </form>
@@ -441,23 +441,23 @@ export function IntegrationsPage({
       />
 
       {/* 2. Official Meta Graph API OAuth */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="studio-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
               Official Meta Graph API (Facebook Page & Instagram Professional)
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[13px] text-slate-500">
               Uses official OAuth v21.0 flow. Personal Instagram accounts cannot publish via API; link an Instagram Business or Creator account to your Facebook Page.
             </p>
-            <p className="mt-1 font-mono text-[11px] text-slate-400">
+            <p className="mt-1 font-mono text-[13px] text-slate-400">
               OAuth Callback URI: {state.capabilities.metaRedirectUri}
             </p>
           </div>
 
           {state.metaIntegration.connected ? (
             <div className="flex items-center gap-3">
-              <div className="text-right text-xs">
+              <div className="text-right text-[13px]">
                 <p className="font-semibold text-emerald-600 dark:text-emerald-400">
                   Connected: {state.metaIntegration.pageName}
                 </p>
@@ -468,7 +468,7 @@ export function IntegrationsPage({
               <button
                 type="button"
                 onClick={disconnectMeta}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 dark:border-white/15 dark:text-slate-200"
+                className="rounded-lg border border-slate-200 px-3 py-2 text-[13px] font-semibold text-slate-700 dark:border-white/15 dark:text-slate-200"
               >
                 Disconnect
               </button>
@@ -477,7 +477,7 @@ export function IntegrationsPage({
             <button
               type="button"
               onClick={connectMetaOAuth}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#F97316] px-4 text-xs font-semibold text-white hover:bg-orange-600"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#EA580C] px-4 text-[13px] font-semibold text-white hover:bg-[#C2410C]"
             >
               <ExternalLink className="h-4 w-4" /> Connect Meta Business Account
             </button>
@@ -486,23 +486,23 @@ export function IntegrationsPage({
       </div>
 
       {/* 3. WhatsApp Business Opt-In & Compliance */}
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="space-y-4 studio-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
               <Shield className="h-4 w-4 text-orange-500" />
               WhatsApp Business Opt-In & Policy Guard
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-[13px] text-slate-500">
               Paid WhatsApp messaging defaults to OFF. Unofficial Status automation and unsolicited bulk messaging are strictly disabled.
             </p>
           </div>
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+          <span className="font-mono text-[13px] text-slate-600 dark:text-slate-300">
             Paid Messaging: {state.brandSettings.enablePaidWhatsAppMessaging ? 'ENABLED' : 'OFF (Default)'}
           </span>
         </div>
 
-        <form onSubmit={addWaContact} className="flex flex-wrap items-end gap-3 text-xs">
+        <form onSubmit={addWaContact} className="flex flex-wrap items-end gap-3 text-[13px]">
           <input
             value={waName}
             onChange={(e) => setWaName(e.target.value)}
@@ -532,7 +532,7 @@ export function IntegrationsPage({
           </button>
         </form>
 
-        <div className="divide-y divide-slate-100 text-xs dark:divide-white/10">
+        <div className="divide-y divide-slate-100 text-[13px] dark:divide-white/10">
           {state.whatsappContacts.map((c) => (
             <div key={c.id} className="flex items-center justify-between py-2">
               <div>
@@ -844,7 +844,7 @@ export function BrandSettingsPage({
     <form onSubmit={handleSave} className="mx-auto max-w-[1160px] space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Brand Identity */}
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="space-y-4 studio-card p-6">
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             Store Identity &amp; Ordering Channels
           </h2>
@@ -859,7 +859,7 @@ export function BrandSettingsPage({
                 {form.logoText.slice(0, 1) || 'B'}
               </div>
             )}
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200">
               <Upload className="h-3.5 w-3.5" /> Upload Store Logo
               <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
             </label>
@@ -867,7 +867,7 @@ export function BrandSettingsPage({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Store Name</label>
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">Store Name</label>
               <input
                 value={form.storeName}
                 onChange={(e) => setForm({ ...form, storeName: e.target.value })}
@@ -875,7 +875,7 @@ export function BrandSettingsPage({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">WhatsApp Number</label>
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">WhatsApp Number</label>
               <input
                 value={form.whatsappNumber}
                 onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
@@ -885,48 +885,48 @@ export function BrandSettingsPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Business Description
             </label>
             <textarea
               rows={2}
               value={form.businessDescription}
               onChange={(e) => setForm({ ...form, businessDescription: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Customer PWA Ordering URL
             </label>
             <input
               value={form.customerOrderingUrl}
               onChange={(e) => setForm({ ...form, customerOrderingUrl: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Serviceable Areas (comma separated)
             </label>
             <input
               value={areasText}
               onChange={(e) => setAreasText(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
         </div>
 
         {/* OpenRouter + Qwen Image Provider & Cost Control Dashboard */}
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+        <div className="space-y-4 studio-card p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                 OpenRouter Qwen Image &amp; Cost Control Dashboard
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Low-cost artwork generation via OpenRouter (<span className="font-mono">qwen/qwen-image-2.1-turbo</span>) · Gemini retains creative copy &amp; backup image routing.
               </p>
             </div>
@@ -934,34 +934,34 @@ export function BrandSettingsPage({
               const effectiveStatus = orVerifyResult?.status || orStats?.lastStatus;
               if (orKeyStatus === 'NON_OPENROUTER_KEY') {
                 return (
-                  <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                  <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[13px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                     OLD KEY FORMAT · REPLACE
                   </span>
                 );
               }
               if (!state.capabilities.openRouterConfigured) {
                 return (
-                  <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                  <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[13px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                     NOT CONNECTED
                   </span>
                 );
               }
               if (effectiveStatus === 'ERROR') {
                 return (
-                  <span className="rounded-md bg-red-50 px-2 py-0.5 font-mono text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-300">
+                  <span className="rounded-md bg-red-50 px-2 py-0.5 font-mono text-[13px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-300">
                     AUTH ERROR
                   </span>
                 );
               }
               if (effectiveStatus === 'VERIFIED') {
                 return (
-                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[13px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                     OPENROUTER VERIFIED
                   </span>
                 );
               }
               return (
-                <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                <span className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-[13px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
                   KEY PRESENT · TEST NEEDED
                 </span>
               );
@@ -969,7 +969,7 @@ export function BrandSettingsPage({
           </div>
 
           {orKeyStatus === 'NON_OPENROUTER_KEY' && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50/90 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="rounded-lg border border-amber-300 bg-amber-50/90 px-3 py-2 text-[13px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <span className="font-bold">Old OpenCode key detected &amp; ignored:</span> Paste your new OpenRouter key (<span className="font-mono font-semibold">sk-or-v1-...</span>) into <span className="font-mono font-semibold">OPENROUTER_NEW_API_KEY</span> (or overwrite <span className="font-mono">OPENROUTER_API_KEY</span>) in AI Studio&apos;s <span className="font-semibold">Variables / Secrets</span> panel, then click <span className="font-semibold">Test Connection</span>.
             </div>
           )}
@@ -977,7 +977,7 @@ export function BrandSettingsPage({
           {/* OpenRouter Qwen Section */}
           <div className="space-y-3 rounded-lg border border-orange-200/70 bg-orange-50/40 p-4 dark:border-orange-500/20 dark:bg-orange-500/5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-[13px] font-bold text-slate-900 dark:text-white">
                 OpenRouter Unified Image API (https://openrouter.ai/api/v1)
               </span>
               <div className="flex flex-wrap items-center gap-2">
@@ -985,7 +985,7 @@ export function BrandSettingsPage({
                   type="button"
                   onClick={handleVerifyOpenRouter}
                   disabled={verifyingOr}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-orange-700 hover:bg-orange-50 disabled:opacity-50 dark:border-orange-500/30 dark:bg-[#101114] dark:text-orange-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300 bg-white px-2.5 py-1 text-[13px] font-semibold text-orange-700 hover:bg-orange-50 disabled:opacity-50 dark:border-orange-500/30 dark:bg-[#101114] dark:text-orange-300"
                 >
                   <RefreshCw className={`h-3 w-3 ${verifyingOr ? 'animate-spin' : ''}`} />
                   {verifyingOr ? 'Checking...' : 'Test Connection'}
@@ -994,7 +994,7 @@ export function BrandSettingsPage({
                   type="button"
                   onClick={handleResetOpenRouter}
                   disabled={resettingOr}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#101114] dark:text-slate-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[13px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#101114] dark:text-slate-300"
                 >
                   {resettingOr ? 'Resetting...' : 'Reset Status'}
                 </button>
@@ -1002,7 +1002,7 @@ export function BrandSettingsPage({
                   type="button"
                   onClick={() => setShowConfirmTestImage(true)}
                   disabled={testingImage}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-2.5 py-1 text-[13px] font-semibold text-white hover:bg-[#C2410C] disabled:opacity-50"
                 >
                   <Sparkles className="h-3 w-3" />
                   {testingImage ? 'Generating...' : 'Generate Test Image'}
@@ -1012,13 +1012,13 @@ export function BrandSettingsPage({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                   Preferred AI Image Provider
                 </label>
                 <select
                   value={form.preferredImageProvider || 'auto'}
                   onChange={(e) => setForm({ ...form, preferredImageProvider: e.target.value as AiImageProviderId })}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
                 >
                   <option value="auto">Auto (OpenRouter Qwen First, Gemini Backup)</option>
                   <option value="openrouter">OpenRouter — Qwen Image Turbo (Primary)</option>
@@ -1028,7 +1028,7 @@ export function BrandSettingsPage({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                   OpenRouter Image Model
                 </label>
                 <select
@@ -1042,7 +1042,7 @@ export function BrandSettingsPage({
                       openRouterPricePerImageUsd: found?.costUsdPerImage ?? form.openRouterPricePerImageUsd ?? 0.0184,
                     });
                   }}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs dark:border-white/15 dark:bg-[#101114]"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-[13px] dark:border-white/15 dark:bg-[#101114]"
                 >
                   {orModels.length > 0 ? (
                     orModels.map((m) => (
@@ -1064,27 +1064,27 @@ export function BrandSettingsPage({
             </div>
 
             {/* Live Supported Capabilities & Pricing */}
-            <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <p className="text-[10px] text-slate-400">Est. Cost / Image</p>
+                <p className="text-[13px] text-slate-400">Est. Cost / Image</p>
                 <p className="font-mono font-semibold text-slate-800 dark:text-slate-100">
                   ${liveOrCostUsd.toFixed(4)} (₹{liveOrCostInr.toFixed(2)})
                 </p>
               </div>
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <p className="text-[10px] text-slate-400">Resolutions</p>
+                <p className="text-[13px] text-slate-400">Resolutions</p>
                 <p className="font-mono font-semibold text-slate-800 dark:text-slate-100">
                   {(selectedOrModelMeta?.supportedResolutions || orVerifyResult?.supportedResolutions || ['1K', '2K']).join(', ')}
                 </p>
               </div>
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <p className="text-[10px] text-slate-400">Image Inputs (Hybrid)</p>
+                <p className="text-[13px] text-slate-400">Image Inputs (Hybrid)</p>
                 <p className="font-mono font-semibold text-slate-800 dark:text-slate-100">
                   Up to {selectedOrModelMeta?.maxInputReferences ?? orVerifyResult?.maxInputReferences ?? 10} refs
                 </p>
               </div>
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <p className="text-[10px] text-slate-400">Account Credit / Cap</p>
+                <p className="text-[13px] text-slate-400">Account Credit / Cap</p>
                 <p className="font-mono font-semibold text-slate-800 dark:text-slate-100">
                   {orVerifyResult?.accountCredits?.limitRemainingUsd !== null &&
                   orVerifyResult?.accountCredits?.limitRemainingUsd !== undefined
@@ -1097,14 +1097,14 @@ export function BrandSettingsPage({
             </div>
 
             {selectedOrModelMeta && (
-              <p className="truncate font-mono text-[10px] text-slate-500">
+              <p className="truncate font-mono text-[13px] text-slate-500">
                 Supported Ratios: {selectedOrModelMeta.supportedAspectRatios.join(', ')}
               </p>
             )}
 
             {orVerifyResult && (
               <div
-                className={`rounded-md border px-2.5 py-1.5 text-[11px] ${
+                className={`rounded-md border px-2.5 py-1.5 text-[13px] ${
                   orVerifyResult.ok
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
                     : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300'
@@ -1117,7 +1117,7 @@ export function BrandSettingsPage({
             {testImagePreview && (
               <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-white p-2.5 dark:border-emerald-500/20 dark:bg-[#101114]">
                 <img src={testImagePreview.url} alt="Test Qwen visual" className="h-16 w-16 rounded-md object-cover" />
-                <div className="min-w-0 text-[11px]">
+                <div className="min-w-0 text-[13px]">
                   <p className="font-semibold text-emerald-700 dark:text-emerald-300">
                     Test Generation Succeeded ({testImagePreview.modelUsed})
                   </p>
@@ -1128,7 +1128,7 @@ export function BrandSettingsPage({
               </div>
             )}
 
-            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
               <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-500" />
               API keys (<span className="font-mono">OPENROUTER_NEW_API_KEY</span>, <span className="font-mono">OPENROUTER_API_KEY</span>, <span className="font-mono">GEMINI_API_KEY</span>) stay strictly on server Variables / Secrets — never stored in browser or Supabase tables.
             </p>
@@ -1136,41 +1136,41 @@ export function BrandSettingsPage({
 
           {/* Monthly Cost Control Dashboard */}
           <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[13px]">
               <span className="font-bold text-slate-800 dark:text-slate-100">Monthly Budget &amp; Usage Control</span>
-              <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
+              <span className="font-mono text-[13px] tabular-nums text-slate-600 dark:text-slate-300">
                 ₹{monthSpend.toFixed(2)} / ₹{form.monthlyBudgetInr} ({budgetPct}%)
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
               <div
                 className={`h-full transition-all ${
-                  budgetPct >= 100 ? 'bg-red-500' : budgetPct >= (form.costWarningThresholdPct || 80) ? 'bg-amber-500' : 'bg-[#F97316]'
+                  budgetPct >= 100 ? 'bg-red-500' : budgetPct >= (form.costWarningThresholdPct || 80) ? 'bg-amber-500' : 'bg-[#EA580C]'
                 }`}
                 style={{ width: `${budgetPct}%` }}
               />
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 pt-1 text-[13px] sm:grid-cols-3">
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <span className="block text-[10px] text-slate-400">Images This Month</span>
+                <span className="block text-[13px] text-slate-400">Images This Month</span>
                 <span className="font-mono font-semibold text-slate-800 dark:text-white">
                   {costMetrics?.imagesGeneratedThisMonth ?? 0} images
                 </span>
               </div>
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <span className="block text-[10px] text-slate-400">Remaining Budget</span>
+                <span className="block text-[13px] text-slate-400">Remaining Budget</span>
                 <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                   ₹{remainingBudgetInr.toFixed(2)}
                 </span>
               </div>
               <div className="rounded border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-white/10 dark:bg-[#101114]">
-                <span className="block text-[10px] text-slate-400">Failed / Regen</span>
+                <span className="block text-[13px] text-slate-400">Failed / Regen</span>
                 <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                   {costMetrics?.failedRequestsThisMonth ?? 0} fail · ₹{(costMetrics?.regenerationSpendInr ?? 0).toFixed(2)} regen
                 </span>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-[10px]">
+            <div className="grid grid-cols-3 gap-2 text-[13px]">
               <div className="rounded border border-slate-200/80 bg-white px-2 py-1 dark:border-white/10 dark:bg-[#101114]">
                 <span className="font-semibold text-slate-600 dark:text-slate-300">OpenRouter: </span>
                 <span className="font-mono text-slate-500">{orStats?.successCount ?? 0} ok / {orStats?.failureCount ?? 0} fail</span>
@@ -1188,13 +1188,13 @@ export function BrandSettingsPage({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Gemini Copy &amp; Creative Director Model
               </label>
               <select
                 value={form.textModel}
                 onChange={(e) => setForm({ ...form, textModel: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
               >
                 <option value="gemini-4-hydrogen">gemini-4-hydrogen (Flash Default)</option>
                 <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Light)</option>
@@ -1202,13 +1202,13 @@ export function BrandSettingsPage({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Gemini Backup Image Model
               </label>
               <select
                 value={form.imageModel}
                 onChange={(e) => setForm({ ...form, imageModel: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
               >
                 <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite (gemini-3.1-flash-lite-image)</option>
                 <option value="gemini-3.1-flash-image">Nano Banana 2 (gemini-3.1-flash-image / 2.1)</option>
@@ -1220,7 +1220,7 @@ export function BrandSettingsPage({
           {/* Configurable Limits & Guardrails */}
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Monthly Limit (₹)
               </label>
               <input
@@ -1228,11 +1228,11 @@ export function BrandSettingsPage({
                 min={50}
                 value={form.monthlyBudgetInr}
                 onChange={(e) => setForm({ ...form, monthlyBudgetInr: Number(e.target.value) })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs tabular-nums dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-[13px] tabular-nums dark:border-white/15 dark:bg-[#101114]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Daily Image Cap
               </label>
               <input
@@ -1240,11 +1240,11 @@ export function BrandSettingsPage({
                 min={1}
                 value={form.maxDailyJobs}
                 onChange={(e) => setForm({ ...form, maxDailyJobs: Number(e.target.value) })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs tabular-nums dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-[13px] tabular-nums dark:border-white/15 dark:bg-[#101114]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Max Imgs / Req
               </label>
               <input
@@ -1253,11 +1253,11 @@ export function BrandSettingsPage({
                 max={3}
                 value={form.maxImagesPerGeneration ?? 1}
                 onChange={(e) => setForm({ ...form, maxImagesPerGeneration: Math.max(1, Math.min(3, Number(e.target.value))) })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs tabular-nums dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-[13px] tabular-nums dark:border-white/15 dark:bg-[#101114]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 API Retry Cap
               </label>
               <input
@@ -1266,11 +1266,11 @@ export function BrandSettingsPage({
                 max={2}
                 value={form.maxApiRetries ?? 1}
                 onChange={(e) => setForm({ ...form, maxApiRetries: Math.max(0, Math.min(2, Number(e.target.value))) })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs tabular-nums dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-[13px] tabular-nums dark:border-white/15 dark:bg-[#101114]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Warn at (%)
               </label>
               <input
@@ -1279,20 +1279,20 @@ export function BrandSettingsPage({
                 max={99}
                 value={form.costWarningThresholdPct ?? 80}
                 onChange={(e) => setForm({ ...form, costWarningThresholdPct: Number(e.target.value) })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-xs tabular-nums dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 font-mono text-[13px] tabular-nums dark:border-white/15 dark:bg-[#101114]"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Default Image Source
               </label>
               <select
                 value={form.defaultImageSourceMode || 'auto'}
                 onChange={(e) => setForm({ ...form, defaultImageSourceMode: e.target.value as ImageSourceMode })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
               >
                 <option value="auto">Auto Smart</option>
                 <option value="hybrid">Hybrid (Product + Qwen BG)</option>
@@ -1301,13 +1301,13 @@ export function BrandSettingsPage({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1 block text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 Direct DashScope Region
               </label>
               <select
                 value={form.dashscopeRegion || 'intl'}
                 onChange={(e) => setForm({ ...form, dashscopeRegion: e.target.value as DashScopeRegion })}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
               >
                 <option value="intl">Singapore (Intl)</option>
                 <option value="cn">Beijing (CN)</option>
@@ -1320,7 +1320,7 @@ export function BrandSettingsPage({
                 type="button"
                 onClick={handleVerifyQwen}
                 disabled={verifyingQwen}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
               >
                 <RefreshCw className={`h-3 w-3 ${verifyingQwen ? 'animate-spin' : ''}`} />
                 {verifyingQwen ? 'Testing...' : 'Test DashScope Direct'}
@@ -1329,7 +1329,7 @@ export function BrandSettingsPage({
           </div>
 
           {qwenVerifyResult && (
-            <div className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+            <div className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[13px] text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
               <span className="font-mono font-bold">DashScope {qwenVerifyResult.status}:</span> {qwenVerifyResult.message}
             </div>
           )}
@@ -1344,7 +1344,7 @@ export function BrandSettingsPage({
                     <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                       Confirm Paid OpenRouter Test Image
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                       This sends 1 real request to <span className="font-mono font-semibold">{form.openRouterModel || 'qwen/qwen-image-2.1-turbo'}</span> via OpenRouter. Estimated cost:{' '}
                       <span className="font-mono font-bold text-slate-900 dark:text-white">
                         ${liveOrCostUsd.toFixed(4)} (~₹{liveOrCostInr.toFixed(2)})
@@ -1356,14 +1356,14 @@ export function BrandSettingsPage({
                   <button
                     type="button"
                     onClick={() => setShowConfirmTestImage(false)}
-                    className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-white/15 dark:text-slate-200"
+                    className="rounded-lg border border-slate-200 px-3.5 py-2 text-[13px] font-semibold text-slate-700 dark:border-white/15 dark:text-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleGenerateTestImage}
-                    className="rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-white hover:bg-orange-600"
+                    className="rounded-lg bg-[#EA580C] px-4 py-2 text-[13px] font-bold text-white hover:bg-[#C2410C]"
                   >
                     Approve &amp; Generate (₹{liveOrCostInr.toFixed(2)})
                   </button>
@@ -1372,7 +1372,7 @@ export function BrandSettingsPage({
             </div>
           )}
 
-          <div className="space-y-2.5 pt-2 text-xs">
+          <div className="space-y-2.5 pt-2 text-[13px]">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -1413,7 +1413,7 @@ export function BrandSettingsPage({
 
           {aiModels.length > 0 && (
             <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-white/10">
-              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <p className="text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                 Project Model Availability Status
               </p>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -1421,16 +1421,16 @@ export function BrandSettingsPage({
                   <div
                     key={m.id}
                     title={m.notes}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 text-[11px] dark:border-white/5"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 text-[13px] dark:border-white/5"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium text-slate-800 dark:text-slate-200">{m.label}</p>
-                      <p className="truncate font-mono text-[10px] text-slate-400">
+                      <p className="truncate font-mono text-[13px] text-slate-400">
                         {m.modality} · {typeof m.estimatedCostInr === 'number' ? `~₹${m.estimatedCostInr.toFixed(2)}` : m.tier}
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 font-mono text-[10px] font-semibold ${
+                      className={`shrink-0 font-mono text-[13px] font-semibold ${
                         m.id.startsWith('openrouter/') && (orVerifyResult?.status === 'ERROR' || orStats?.lastStatus === 'ERROR')
                           ? 'text-red-600 dark:text-red-400'
                           : m.available
@@ -1456,7 +1456,7 @@ export function BrandSettingsPage({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#F97316] px-6 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#EA580C] px-6 text-sm font-semibold text-white hover:bg-[#C2410C] disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? 'Saving...' : 'Save Studio Settings'}

@@ -158,7 +158,7 @@ export function ProductCatalogPage({
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -170,7 +170,7 @@ export function ProductCatalogPage({
                 setPage(1);
                 setSearch(e.target.value);
               }}
-              className="h-9 w-64 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs dark:border-white/15 dark:bg-[#101114]"
+              className="h-9 w-64 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[13px] dark:border-white/15 dark:bg-[#101114]"
             />
           </div>
 
@@ -180,7 +180,7 @@ export function ProductCatalogPage({
               setPage(1);
               setCategory(e.target.value);
             }}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs dark:border-white/15 dark:bg-[#101114]"
+            className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[13px] dark:border-white/15 dark:bg-[#101114]"
           >
             <option value="all">All Categories</option>
             {categories.map((cat) => (
@@ -190,7 +190,7 @@ export function ProductCatalogPage({
             ))}
           </select>
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+          <label className="flex items-center gap-1.5 text-[13px] text-slate-600 dark:text-slate-300">
             <input
               type="checkbox"
               checked={inStockOnly}
@@ -209,7 +209,7 @@ export function ProductCatalogPage({
             <button
               type="button"
               onClick={() => onBulkCreateCampaign(selectedIds)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-white hover:bg-orange-600"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 text-[13px] font-semibold text-white hover:bg-[#C2410C]"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Create Campaign ({selectedIds.length})
@@ -221,7 +221,7 @@ export function ProductCatalogPage({
               setTargetProductForImage(null);
               setShowImagesModal(true);
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 text-[13px] font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300"
           >
             <Database className="h-3.5 w-3.5" />
             Fetch Images from Supabase
@@ -230,7 +230,7 @@ export function ProductCatalogPage({
             type="button"
             onClick={handleSupabaseSync}
             disabled={syncing}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
             Sync Supabase Catalog
@@ -241,7 +241,7 @@ export function ProductCatalogPage({
       {/* Quick Add Local Product */}
       <form
         onSubmit={handleAddProduct}
-        className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs dark:border-white/10 dark:bg-[#15171C]"
+        className="flex flex-wrap items-end gap-3 studio-card p-4 text-[13px]"
       >
         <div className="min-w-[180px] flex-1">
           <label className="mb-1 block font-medium text-slate-600 dark:text-slate-300">Product Name</label>
@@ -288,8 +288,8 @@ export function ProductCatalogPage({
       </form>
 
       {/* Catalog Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#15171C]">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto studio-card">
+        <table className="w-full text-left text-[13px]">
           <thead className="border-b border-slate-200 text-slate-500 dark:border-white/10">
             <tr>
               <th className="px-4 py-3 font-semibold">Select</th>
@@ -328,7 +328,7 @@ export function ProductCatalogPage({
                       />
                       <div>
                         <p className="font-semibold text-slate-900 dark:text-white">{p.name}</p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[13px] text-slate-500">
                           {p.nameHindi} · {p.sku}
                         </p>
                       </div>
@@ -357,7 +357,7 @@ export function ProductCatalogPage({
                           setTargetProductForImage(p);
                           setShowImagesModal(true);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                       >
                         <ImagePlus className="h-3 w-3 text-orange-500" />
                         Photo
@@ -365,7 +365,7 @@ export function ProductCatalogPage({
                       <button
                         type="button"
                         onClick={() => toggleStock(p)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                       >
                         {p.inStock ? 'Mark Out of Stock' : 'Restock'}
                       </button>
@@ -376,7 +376,7 @@ export function ProductCatalogPage({
             })}
           </tbody>
         </table>
-        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-500 dark:border-white/10">
+        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-[13px] text-slate-500 dark:border-white/10">
           <span>Showing {items.length} of {total} products</span>
           <div className="flex gap-2">
             <button
@@ -457,18 +457,18 @@ export function MarketingAnalyticsPage({
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-5">
         <div>
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             Campaign Attribution & Performance Rigor
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13px] text-slate-500">
             Every metric explicitly distinguishes Measured, Attributed, Estimated, and Unavailable external data.
           </p>
         </div>
         <a
           href="/api/analytics/export.csv"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-white hover:bg-orange-600"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 text-[13px] font-semibold text-white hover:bg-[#C2410C]"
         >
           <Download className="h-3.5 w-3.5" /> Download CSV Report
         </a>
@@ -503,13 +503,13 @@ export function MarketingAnalyticsPage({
       </div>
 
       {/* Tracking Links Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#15171C]">
+      <div className="overflow-x-auto studio-card">
         <div className="border-b border-slate-200 px-5 py-4 dark:border-white/10">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Campaign UTM Tracking Links ({state.trackingLinks.length})
           </h3>
         </div>
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-left text-[13px]">
           <thead className="border-b border-slate-200 text-slate-500 dark:border-white/10">
             <tr>
               <th className="px-4 py-3 font-semibold">Short Tracking Link</th>
@@ -569,7 +569,7 @@ export function MarketingAnalyticsPage({
       {state.trackingLinks.length > 0 && (
         <form
           onSubmit={recordOrderConversion}
-          className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-5 text-xs dark:border-white/10 dark:bg-[#15171C]"
+          className="flex flex-wrap items-end gap-3 studio-card p-5 text-[13px]"
         >
           <div className="min-w-[180px] flex-1">
             <label className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
@@ -628,13 +628,13 @@ function MetricTile({
   detail: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
-      <div className="flex items-center justify-between text-[11px] font-semibold">
+    <div className="studio-card p-5">
+      <div className="flex items-center justify-between text-[13px] font-semibold">
         <span className="text-slate-500">{label}</span>
         <span className="font-mono text-orange-600 dark:text-orange-400">{classification}</span>
       </div>
       <p className="font-display mt-2 text-xl font-bold tabular-nums text-slate-900 dark:text-white">{value}</p>
-      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{detail}</p>
+      <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{detail}</p>
     </div>
   );
 }

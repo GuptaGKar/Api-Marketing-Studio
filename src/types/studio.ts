@@ -68,7 +68,17 @@ export type {
   WorkflowState,
 } from '../../server/types.ts';
 
-export type PrimaryNavSection = 'create-ad' | 'creations' | 'publish' | 'settings';
+export type PrimaryNavSection =
+  | 'autopilot'
+  | 'characters'
+  | 'business'
+  | 'models'
+  | 'connections'
+  | 'create-ad'
+  | 'creations'
+  | 'publish'
+  | 'settings'
+  | 'guide';
 
 export type NavSection =
   | PrimaryNavSection

@@ -50,14 +50,14 @@ export function CampaignManagerPage({
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-3 studio-card p-4">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
           All Campaigns ({filtered.length})
         </h2>
         <select
           value={stateFilter}
           onChange={(e) => setStateFilter(e.target.value)}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium dark:border-white/15 dark:bg-[#101114]"
+          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium dark:border-white/15 dark:bg-[#101114]"
         >
           <option value="all">All States</option>
           <option value="DRAFT">Draft</option>
@@ -72,8 +72,8 @@ export function CampaignManagerPage({
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#15171C]">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto studio-card">
+        <table className="w-full text-left text-[13px]">
           <thead className="border-b border-slate-200 text-slate-500 dark:border-white/10 dark:text-slate-400">
             <tr>
               <th className="px-4 py-3 font-semibold">Campaign</th>
@@ -116,7 +116,7 @@ export function CampaignManagerPage({
                       <button
                         type="button"
                         onClick={() => submitForReview(c.id)}
-                        className="inline-flex items-center gap-1 rounded bg-[#F97316] px-2.5 py-1 font-semibold text-white hover:bg-orange-600"
+                        className="inline-flex items-center gap-1 rounded bg-[#EA580C] px-2.5 py-1 font-semibold text-white hover:bg-[#C2410C]"
                       >
                         <Send className="h-3 w-3" /> Submit Review
                       </button>
@@ -220,7 +220,7 @@ export function ApprovalCenterPage({
   return (
     <div className="mx-auto max-w-[1380px] grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Queue List */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171C] lg:col-span-4">
+      <div className="space-y-3 studio-card p-4 lg:col-span-4">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
           Review Queue ({sorted.length})
         </h2>
@@ -230,7 +230,7 @@ export function ApprovalCenterPage({
               key={c.id}
               type="button"
               onClick={() => setSelectedId(c.id)}
-              className={`w-full rounded-lg border p-3 text-left text-xs transition-colors ${
+              className={`w-full rounded-lg border p-3 text-left text-[13px] transition-colors ${
                 selected?.id === c.id
                   ? 'border-orange-500 bg-orange-50 dark:bg-orange-500/15'
                   : 'border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'
@@ -238,12 +238,12 @@ export function ApprovalCenterPage({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate font-bold text-slate-900 dark:text-white">{c.title}</span>
-                <span className="font-mono text-[11px] font-semibold text-orange-600 dark:text-orange-400">
+                <span className="font-mono text-[13px] font-semibold text-orange-600 dark:text-orange-400">
                   {c.state}
                 </span>
               </div>
               <p className="mt-1 truncate text-slate-500">{c.generatedContent.headline}</p>
-              <p className="mt-1 font-mono text-[11px] text-slate-400">
+              <p className="mt-1 font-mono text-[13px] text-slate-400">
                 v:{c.versionHash} · {c.targetPlatforms.join(', ')}
               </p>
             </button>
@@ -252,14 +252,14 @@ export function ApprovalCenterPage({
       </div>
 
       {/* Review Detail & Verification Checklist */}
-      <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C] lg:col-span-8">
+      <div className="space-y-6 studio-card p-6 lg:col-span-8">
         {!selected ? (
           <p className="text-sm text-slate-500">Select a campaign from the queue to inspect.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/10">
               <div>
-                <p className="font-mono text-xs text-slate-500">
+                <p className="font-mono text-[13px] text-slate-500">
                   State: {selected.state} · Version Hash: {selected.versionHash}
                   {selected.approvedVersionHash ? ` · Approved Hash: ${selected.approvedVersionHash}` : ''}
                 </p>
@@ -271,7 +271,7 @@ export function ApprovalCenterPage({
                 <button
                   type="button"
                   onClick={() => onOpenPoster(linkedPoster.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                 >
                   <Layers className="h-3.5 w-3.5" /> Open Poster in Studio
                 </button>
@@ -281,7 +281,7 @@ export function ApprovalCenterPage({
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {/* Creative Preview */}
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-slate-500">Creative Preview</h4>
+                <h4 className="text-[13px] font-semibold text-slate-500">Creative Preview</h4>
                 {linkedPoster ? (
                   <div
                     className="overflow-hidden rounded-xl border border-slate-200 p-4 dark:border-white/10"
@@ -294,10 +294,10 @@ export function ApprovalCenterPage({
                       <img src={linkedPoster.renderedPngDataUrl} alt={linkedPoster.title} className="w-full rounded-lg" />
                     ) : (
                       <div className="space-y-3 py-4 text-center">
-                        <p className="text-xs font-bold uppercase tracking-wide">{state.brandSettings.storeName}</p>
+                        <p className="text-[13px] font-bold uppercase tracking-wide">{state.brandSettings.storeName}</p>
                         <h5 className="font-display text-lg font-extrabold">{linkedPoster.headline}</h5>
                         <span
-                          className="inline-block rounded px-2.5 py-1 text-xs font-bold text-white"
+                          className="inline-block rounded px-2.5 py-1 text-[13px] font-bold text-white"
                           style={{ backgroundColor: linkedPoster.accentColor }}
                         >
                           {linkedPoster.offerLabel}
@@ -314,7 +314,7 @@ export function ApprovalCenterPage({
                     )}
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-slate-200 p-6 text-xs text-slate-500">
+                  <div className="rounded-lg border border-dashed border-slate-200 p-6 text-[13px] text-slate-500">
                     Text-only campaign (no poster linked yet).
                   </div>
                 )}
@@ -323,20 +323,20 @@ export function ApprovalCenterPage({
               {/* Caption & Verification Checklist */}
               <div className="space-y-4">
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-white/10">
-                  <h4 className="mb-1.5 text-xs font-semibold text-slate-500">Full Caption & Hashtags</h4>
+                  <h4 className="mb-1.5 text-[13px] font-semibold text-slate-500">Full Caption & Hashtags</h4>
                   <p className="text-sm font-bold text-slate-900 dark:text-white">
                     {selected.generatedContent.headline}
                   </p>
-                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
                     {selected.generatedContent.caption}
                   </p>
-                  <p className="mt-2 text-xs font-medium text-orange-600 dark:text-orange-400">
+                  <p className="mt-2 text-[13px] font-medium text-orange-600 dark:text-orange-400">
                     {selected.generatedContent.hashtags.join(' ')}
                   </p>
                 </div>
 
                 {/* Integrity Verification Checklist */}
-                <div className="space-y-2 rounded-lg border border-slate-200 p-4 text-xs dark:border-white/10">
+                <div className="space-y-2 rounded-lg border border-slate-200 p-4 text-[13px] dark:border-white/10">
                   <h4 className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
                     <ShieldCheck className="h-4 w-4 text-orange-500" />
                     Pre-Approval Catalog Verification
@@ -381,10 +381,10 @@ export function ApprovalCenterPage({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Reviewer notes (recorded in immutable audit history)..."
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/15 dark:bg-[#101114]"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] dark:border-white/15 dark:bg-[#101114]"
               />
               {!canApprove ? (
-                <p className="text-xs text-amber-700 dark:text-amber-300">
+                <p className="text-[13px] text-amber-700 dark:text-amber-300">
                   Your current role ({session.role}) cannot approve campaigns. Sign in as Store Owner or Reviewer to approve.
                 </p>
               ) : (
@@ -394,21 +394,21 @@ export function ApprovalCenterPage({
                       type="button"
                       onClick={handleApprove}
                       disabled={hasOutOfStock || hasPriceMismatch}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-[13px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
                     >
                       <CheckCircle2 className="h-4 w-4" /> Approve Exact Version
                     </button>
                     <button
                       type="button"
                       onClick={() => handleReject(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-[13px] font-semibold text-amber-800 hover:bg-amber-100"
                     >
                       Request Changes
                     </button>
                     <button
                       type="button"
                       onClick={() => handleReject(false)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-[13px] font-semibold text-red-600 hover:bg-red-50"
                     >
                       <XCircle className="h-4 w-4" /> Reject
                     </button>
@@ -420,12 +420,12 @@ export function ApprovalCenterPage({
                         type="datetime-local"
                         value={scheduleInput}
                         onChange={(e) => setScheduleInput(e.target.value)}
-                        className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#101114]"
+                        className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] dark:border-white/15 dark:bg-[#101114]"
                       />
                       <button
                         type="button"
                         onClick={handleScheduleNow}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-white hover:bg-orange-600"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 text-[13px] font-semibold text-white hover:bg-[#C2410C]"
                       >
                         <Calendar className="h-3.5 w-3.5" /> Schedule IST
                       </button>
@@ -437,10 +437,10 @@ export function ApprovalCenterPage({
 
             {/* Version & Audit History */}
             <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-white/10">
-              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <h4 className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">
                 Campaign Audit & Version History
               </h4>
-              <div className="max-h-40 space-y-1.5 overflow-y-auto text-xs">
+              <div className="max-h-40 space-y-1.5 overflow-y-auto text-[13px]">
                 {selected.auditTrail.map((a) => (
                   <div key={a.id} className="flex items-start justify-between gap-4 border-b border-slate-100 pb-1.5 dark:border-white/5">
                     <div>
@@ -448,7 +448,7 @@ export function ApprovalCenterPage({
                       <span className="text-slate-500"> · {a.actor} ({a.role})</span>
                       <p className="text-slate-600 dark:text-slate-400">{a.details}</p>
                     </div>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-slate-400">
+                    <span className="shrink-0 font-mono text-[13px] tabular-nums text-slate-400">
                       {new Date(a.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                     </span>
                   </div>
@@ -524,12 +524,12 @@ export function PublishingCenterPage({
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
       {/* Meta Connection Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="flex flex-wrap items-center justify-between gap-4 studio-card p-5">
         <div>
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             Official Meta & Manual Publishing Center
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-[13px] text-slate-500 dark:text-slate-400">
             {state.metaIntegration.connected
               ? `Connected to Facebook Page "${state.metaIntegration.pageName}"${
                   state.metaIntegration.instagramUsername
@@ -543,7 +543,7 @@ export function PublishingCenterPage({
           <button
             type="button"
             onClick={onNavigateIntegrations}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
           >
             Connect Meta Account <ExternalLink className="h-3.5 w-3.5" />
           </button>
@@ -551,12 +551,12 @@ export function PublishingCenterPage({
       </div>
 
       {/* Approved & Publish-Ready Queue */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-[#15171C]">
+      <div className="studio-card p-6">
         <h3 className="mb-4 text-sm font-bold text-slate-900 dark:text-white">
           Approved Campaigns Ready for Publishing ({readyCampaigns.length})
         </h3>
         {readyCampaigns.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-[13px] text-slate-500">
             No approved campaigns available. Approve an exact campaign version in Approval Center before publishing.
           </p>
         ) : (
@@ -579,7 +579,7 @@ export function PublishingCenterPage({
                   type="button"
                   onClick={() => handlePublish()}
                   disabled={busy}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#F97316] px-4 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#EA580C] px-4 text-[13px] font-semibold text-white hover:bg-[#C2410C] disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
                   {busy ? 'Publishing...' : `Publish to ${selected.targetPlatforms.join(', ')}`}
@@ -587,14 +587,14 @@ export function PublishingCenterPage({
                 <button
                   type="button"
                   onClick={() => copyWhatsAppPack(selected)}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                 >
                   <Copy className="h-4 w-4" /> Copy WhatsApp Status Caption
                 </button>
                 <button
                   type="button"
                   onClick={() => downloadManualPoster(selected)}
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:text-slate-200"
                 >
                   <Download className="h-4 w-4" /> Download PNG Pack
                 </button>
@@ -605,13 +605,13 @@ export function PublishingCenterPage({
       </div>
 
       {/* Publishing Jobs & Idempotency Inspector */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#15171C]">
+      <div className="overflow-x-auto studio-card">
         <div className="border-b border-slate-200 px-5 py-4 dark:border-white/10">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Publishing Jobs & Idempotency Log ({state.publishingJobs.length})
           </h3>
         </div>
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-left text-[13px]">
           <thead className="border-b border-slate-200 text-slate-500 dark:border-white/10">
             <tr>
               <th className="px-4 py-3 font-semibold">Platform</th>

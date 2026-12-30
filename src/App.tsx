@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
+import { AutopilotPage } from './components/autopilot/AutopilotPage';
+import { BusinessPage } from './components/autopilot/BusinessPage';
+import { CharactersPage } from './components/autopilot/CharactersPage';
+import { ConnectionsPage } from './components/autopilot/ConnectionsPage';
+import { GuidePage } from './components/autopilot/GuidePage';
+import { HelpPanel } from './components/autopilot/Help';
+import { GoTo } from './components/autopilot/ModelPick';
+import { ModelsPage } from './components/autopilot/ModelsPage';
 import { CreateAdPage } from './components/CreateAdPage';
 import { InteractiveGuideTour } from './components/InteractiveGuideTour';
-import { LayoutShell } from './components/LayoutShell';
+import { LayoutShell, PRIMARY_NAV_ITEMS } from './components/LayoutShell';
 import { MyCreationsPage } from './components/MyCreationsPage';
 import { PublishSimplePage } from './components/PublishSimplePage';
 import { SettingsHubPage, type SettingsTabId } from './components/SettingsHubPage';
@@ -14,12 +22,14 @@ import type { PrimaryNavSection, StudioSessionInfo, StudioStatePayload } from '.
 export default function App() {
   const [session, setSession] = useState<StudioSessionInfo | null>(null);
   const [supabaseAuthConfigured, setSupabaseAuthConfigured] = useState(false);
+  const [passwordSetup, setPasswordSetup] = useState({ needed: false, codeNeeded: false });
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [studioState, setStudioState] = useState<StudioStatePayload | null>(null);
 
-  // Strictly 4 primary navigation sections: Create Ad, My Creations, Publish, Settings
-  const [activeSection, setActiveSection] = useState<PrimaryNavSection>('create-ad');
-  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('business');
+  const [activeSection, setActiveSection] = useState<PrimaryNavSection>('autopilot');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>('help');
+  const [showHelp, setShowHelp] = useState(false);
+  const [visit, setVisit] = useState(0);
   const [preselectedProductIds, setPreselectedProductIds] = useState<string[]>([]);
 
   const [showSetupWizard, setShowSetupWizard] = useState(false);
@@ -36,11 +46,8 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    document.documentElement.classList.toggle('dark', darkMode);
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', darkMode ? 'only dark' : 'only light');
     try {
       localStorage.setItem('balaji_dark_mode', String(darkMode));
     } catch {
@@ -70,8 +77,11 @@ export default function App() {
           authenticated: boolean;
           session: StudioSessionInfo | null;
           supabaseAuthConfigured: boolean;
+          needsPasswordSetup: boolean;
+          needsSetupCode: boolean;
         }>('/api/auth/session');
         setSupabaseAuthConfigured(authRes.supabaseAuthConfigured);
+        setPasswordSetup({ needed: authRes.needsPasswordSetup, codeNeeded: authRes.needsSetupCode });
         if (authRes.authenticated && authRes.session) {
           setSession(authRes.session);
           await loadStudioState();
@@ -85,6 +95,7 @@ export default function App() {
   }, [loadStudioState]);
 
   const handleAuthenticated = async (newSession: StudioSessionInfo) => {
+    setPasswordSetup({ needed: false, codeNeeded: false });
     setSession(newSession);
     await loadStudioState();
   };
@@ -128,6 +139,8 @@ export default function App() {
     return (
       <AuthGate
         supabaseAuthConfigured={supabaseAuthConfigured}
+        needsPasswordSetup={passwordSetup.needed}
+        needsSetupCode={passwordSetup.codeNeeded}
         onAuthenticated={handleAuthenticated}
       />
     );
@@ -146,10 +159,14 @@ export default function App() {
   ).length;
 
   return (
-    <>
+    <GoTo.Provider value={setActiveSection}>
       <LayoutShell
         activeSection={activeSection}
-        onSelectSection={setActiveSection}
+        onSelectSection={(section) => {
+          // Pressing the page you are on starts it afresh, so an open film goes back to the list.
+          if (section === activeSection) setVisit((n) => n + 1);
+          setActiveSection(section);
+        }}
         brandSettings={studioState.brandSettings}
         session={session}
         demoMode={studioState.demoMode}
@@ -158,8 +175,26 @@ export default function App() {
         onToggleDarkMode={() => setDarkMode(!darkMode)}
         pendingApprovalCount={pendingApprovalCount}
         onLogout={handleLogout}
-        onOpenGuide={() => setShowGuideHub(true)}
+        onOpenGuide={() => setShowHelp(true)}
       >
+        {activeSection === 'autopilot' && (
+          <AutopilotPage
+            key={visit}
+            products={studioState.products}
+            limits={{ perScene: Number(studioState.brandSettings.maxCostPerSceneInr) || 15, perPiece: Number(studioState.brandSettings.maxCostPerAdInr) || 50 }}
+            isOwner={session.role === 'owner' || session.role === 'admin'}
+            onChanged={loadStudioState}
+            onToast={showToast}
+            onGoTo={setActiveSection}
+          />
+        )}
+        {activeSection === 'characters' && <CharactersPage key={visit} onToast={showToast} />}
+        {activeSection === 'business' && <BusinessPage brand={studioState.brandSettings} onSaved={loadStudioState} onToast={showToast} />}
+        {activeSection === 'models' && <ModelsPage brand={studioState.brandSettings} onSaved={loadStudioState} onToast={showToast} onGoToConnections={() => setActiveSection('connections')} />}
+        {activeSection === 'connections' && <ConnectionsPage onChanged={loadStudioState} onToast={showToast} />}
+
+        {activeSection === 'guide' && <GuidePage onGoTo={setActiveSection} onOpenTours={() => setShowGuideHub(true)} />}
+
         {activeSection === 'create-ad' && (
           <CreateAdPage
             state={studioState}
@@ -198,6 +233,7 @@ export default function App() {
             state={studioState}
             session={session}
             initialTab={settingsInitialTab}
+            onGoTo={setActiveSection}
             onRefreshState={loadStudioState}
             onToggleDemoMode={handleToggleDemoMode}
             onGoToCreateWithProducts={(ids) => {
@@ -209,6 +245,10 @@ export default function App() {
           />
         )}
       </LayoutShell>
+
+      {showHelp && activeSection !== 'guide' && (
+        <HelpPanel page={activeSection} title={PRIMARY_NAV_ITEMS.find((n) => n.id === activeSection)?.label || ''} onClose={() => setShowHelp(false)} onGo={setActiveSection} />
+      )}
 
       {showSetupWizard && (
         <SetupWizardModal
@@ -257,6 +297,6 @@ export default function App() {
           {toast.message}
         </div>
       )}
-    </>
+    </GoTo.Provider>
   );
 }
