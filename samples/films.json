@@ -1,0 +1,62 @@
+[
+  {
+    "id": "bazaar",
+    "title": "Balaji hai na",
+    "file": "film-bazaar.mp4",
+    "about": "A small clay shop grows into a full bazaar through sun, rain and a power cut. Then a real order runs on the Balaji app, from basket to out for delivery. 40 seconds, with music and words on screen.",
+    "caption": "Chhoti si dukaan, poore mohalle ka bharosa. ❤️\n\nGhar ka ration ab app par: list banao, order karo, baaki hum dekh lenge.\n\nAapke ghar mein sabse pehle kya khatam hota hai? Comment mein batao.",
+    "hashtags": [
+      "#BalajiProvisionStore",
+      "#Sarsawa",
+      "#Pilakhni",
+      "#Sorana",
+      "#GharKaRation"
+    ],
+    "whatsappMessage": "Namaste! Humari dukaan ki yeh chhoti si film dekhiye. Ghar ka ration ab Balaji app se bhi order kar sakte hain. List bana lijiye, aur koi dikkat ho to yahin message kar dijiye.",
+    "prices": []
+  },
+  {
+    "id": "mehmaan",
+    "title": "Mehmaan aa gaye",
+    "file": "film-mehmaan.mp4",
+    "about": "Guests arrive without warning and the atta is finished. Meera orders on the Balaji app, Rohan delivers it, and the guests like the rotis so much that they stay a week. Cartoon, 40 seconds. Shows Aashirvaad Atta 10 kg.",
+    "caption": "Mehmaan aa gaye aur atta khatam? 😅\n\nMeera Didi ne ghabrane ki jagah app khola. Aage kya hua, khud dekho.\n\nAapke ghar bhi mehmaan bina bataye aate hain?",
+    "hashtags": [
+      "#BalajiProvisionStore",
+      "#MehmaanAaGaye",
+      "#DesiComedy",
+      "#Sarsawa",
+      "#GharKaRation"
+    ],
+    "whatsappMessage": "Namaste! Ghar par achanak mehmaan aa jayein aur atta khatam ho, to kya karein? Is chhoti si film mein dekhiye. Ration ka order Balaji app par ya yahin message karke de sakte hain.",
+    "prices": [
+      {
+        "name": "Aashirvaad Atta 10 kg",
+        "unit": "10 kg",
+        "price": 475
+      }
+    ]
+  },
+  {
+    "id": "razai",
+    "title": "Razai",
+    "file": "film-razai.mp4",
+    "about": "It is 4 degrees and nobody will leave the quilt to buy biscuits. Rohan brings them, then climbs into the quilt too. Cartoon, 30 seconds. Shows American Cashew Cookies 100 gm.",
+    "caption": "4 degree ki thand, garam chai... aur biscuit khatam. Ab razai se kaun niklega? 🥶\n\nJawab video mein hai.\n\nAapke ghar mein razai se sabse der mein kaun nikalta hai?",
+    "hashtags": [
+      "#BalajiProvisionStore",
+      "#Razai",
+      "#SardiKeDin",
+      "#ChaiBiscuit",
+      "#Sarsawa"
+    ],
+    "whatsappMessage": "Namaste! Itni thand mein razai se nikalne ka mann kiska karta hai? Yeh chhoti si film dekhiye. Chai ke saath wale biscuit ab Balaji app se bhi order kar sakte hain.",
+    "prices": [
+      {
+        "name": "American Cashew Cookies",
+        "unit": "100 gm",
+        "price": 20
+      }
+    ]
+  }
+]
